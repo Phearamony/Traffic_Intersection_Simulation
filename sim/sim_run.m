@@ -74,6 +74,9 @@ chan = struct('lat', max(S.lat, 0), 'loss', min(max(S.loss, 0), 1), 'sense', S.s
 down = struct('id', {}, 'm', {}, 't_del', {});   % messages in transit
 
 LOG = zeros(KKmax * 80, 7); nlog = 0;
+tarr_end = inf;                              % no arrivals after this (run until empty)
+if isfield(S, 'tarr_end'), tarr_end = S.tarr_end; end
+t_stop = KKmax * dt;
 hfig = [];
 
 for KK = 1:KKmax
@@ -89,7 +92,7 @@ for KK = 1:KKmax
     % ---- 2. arrivals ----
     for a = 1:numel(apps)
         ap = apps{a};
-        if ~sched.([ap '_intent'])(KK), continue; end
+        if ~sched.([ap '_intent'])(KK) || t >= tarr_end, continue; end
         nv = vehTemplate();
         nv.id = nextId.(ap); nextId.(ap) = nextId.(ap) + 1;
         nv.app = ap;
@@ -364,19 +367,22 @@ for KK = 1:KKmax
 
     DONE = [DONE, V(~keep)]; %#ok<AGROW>
     V = V(keep);
+    if t1 > tarr_end && isempty(V) && isempty(Q.E) && isempty(Q.W)
+        t_stop = t1; break;                      % every vehicle has left
+    end
 end
 
 % vehicles still in the model or still waiting at the entry
 VQ = [Q.E, Q.W];
 for k = 1:numel(VQ)
     VQ(k).entered = false;
-    VQ(k).fuel = fuel_rate(0, 0) * (KKmax * dt - VQ(k).t_arr);
+    VQ(k).fuel = fuel_rate(0, 0) * (t_stop - VQ(k).t_arr);
 end
 for k = 1:numel(V), V(k).entered = true; end
 for k = 1:numel(DONE), DONE(k).entered = true; end
 R.veh = [DONE, V, VQ];
 R.log = LOG(1:nlog, :);
-R.G = G; R.cfg = cfg; R.S = S; R.count = count; R.t_end = KKmax * dt;
+R.G = G; R.cfg = cfg; R.S = S; R.count = count; R.t_end = t_stop;
 R.est = [];
 if ~isempty(rsu), R.est = rsu_results(rsu); end
 end

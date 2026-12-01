@@ -9,6 +9,8 @@ function S = abl_settings()
 %   --- run control ---
 %   ABL_SEED        random seed of traffic and driver noise          (default 1)
 %   ABL_KKMAX       number of 0.5 s steps per run                    (default 720 = 360 s)
+%   ABL_TARR_END    no new arrivals after this time [s]; the run then goes on
+%                   until every vehicle has left (or ABL_KKMAX)      (default inf = off)
 %   ABL_PLOT        1 = save the per-run figures (trajectories, fuel) (default 1)
 %   ABL_LIVE        1 = live intersection animation while running    (default 1)
 %   ABL_NOLOG       1 = do not append rows to the results CSVs       (default 0)
@@ -42,6 +44,7 @@ function S = abl_settings()
 
 S.seed     = readNum('ABL_SEED',  1);
 S.KKmax    = readNum('ABL_KKMAX', 720);
+S.tarr_end = readNum('ABL_TARR_END', inf);
 S.plot     = logical(readNum('ABL_PLOT', 1));
 S.live     = logical(readNum('ABL_LIVE', 1));
 S.nolog    = logical(readNum('ABL_NOLOG', 0));

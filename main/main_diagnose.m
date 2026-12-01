@@ -1,7 +1,9 @@
 %% MAIN_DIAGNOSE  Why does C4 not beat V2V_MPC? (press F5)
 %
-% Runs V2V_MPC, C4 and C4_ORACLE on the same traffic and writes to
-% output/6_diagnosis/:
+% Runs V2V_MPC, C4 and C4_ORACLE on the same traffic, for each demand level
+% in DEMANDS. Arrivals stop after ARRIVE_S and the run goes on until every
+% vehicle has left, so every trip is counted. Writes to
+% output/6_diagnosis/demand_<d>/:
 %   diag_runs.csv     one row per (seed, configuration), the usual metrics
 %   plan_log.csv      one row per RSU planning step, planned right-turner and
 %                     candidate slot: the gap the turner needs, the gap that
@@ -18,20 +20,32 @@
 %   oracle >> V2V_MPC   the limits of the method are the problem
 %   oracle ~= V2V_MPC   the traffic and metrics hide the effect
 %
-% Time: about 3 runs x 10 seeds, roughly 1-2 hours in MATLAB.
+% Time: 3 configurations x 10 seeds per demand level, roughly 1-2 hours each.
 % The trained model output/1_training/estimators.mat must exist.
 
 clear; close all;
 
 % ---------------- settings ----------------
-SEEDS   = 101:110;
-CONFIGS = {'V2V_MPC', 'C4', 'C4_ORACLE'};
-KKMAX   = 720;          % steps (720 x 0.5 s = 360 s, as the main study)
+SEEDS    = 101:110;
+CONFIGS  = {'V2V_MPC', 'C4', 'C4_ORACLE'};
+DEMANDS  = [0.20, 0.30];    % east-west flow [veh/s, both approaches], constant
+                            % 'staged' = the main-study schedule (light/medium/heavy)
+ARRIVE_S = 360;             % arrivals during the first 360 s ...
+KKMAX    = 1600;            % ... then run until every vehicle has left (at most 800 s)
 % ------------------------------------------
 
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(fullfile(root, 'sim')); addpath(fullfile(root, 'function'));
-out = out_folder('diagnosis');
+for d = 1:numel(DEMANDS)
+    if ischar(DEMANDS), D = DEMANDS; name = DEMANDS; else, D = DEMANDS(d); name = sprintf('demand_%.2f', D); end
+    diagOnce(fullfile(out_folder('diagnosis'), name), name, SEEDS, CONFIGS, D, ARRIVE_S, KKMAX);
+    if ischar(DEMANDS), break; end
+end
+
+% ======================================================================
+function diagOnce(out, name, SEEDS, CONFIGS, DEMAND, ARRIVE_S, KKMAX)
+% one diagnosis study (all seeds and configurations) for one demand level
+if ~exist(out, 'dir'), mkdir(out); end
 fRuns = fullfile(out, 'diag_runs.csv');
 fPlan = fullfile(out, 'plan_log.csv');
 fVeh  = fullfile(out, 'vehicle_log.csv');
@@ -48,6 +62,12 @@ VEH_COLS = {'id', 'app', 'mov', 'cav', 't_arr', 't_exit', 'exited', 'delay', ...
     'idle_gap', 'idle_red', 'idle_other', 'nstops', 'entry_wait'};
 
 abl_env_reset();
+if ischar(DEMAND)
+    setenv('ABL_SCHED', DEMAND);
+else
+    setenv('ABL_SCHED', 'const'); setenv('ABL_DEMAND', num2str(DEMAND));
+end
+setenv('ABL_TARR_END', num2str(ARRIVE_S));
 setenv('ABL_KKMAX', num2str(KKMAX)); setenv('ABL_PLOT', '0'); setenv('ABL_LIVE', '0');
 setenv('ABL_NOLOG', '0'); setenv('ABL_CSV', fRuns); setenv('ABL_OUTDIR', out);
 setenv('ABL_STUDY', 'diagnosis'); setenv('ABL_POINT', '-');
@@ -84,7 +104,7 @@ abl_env_reset();
 
 % ---------------- summary ----------------
 fid = fopen(fullfile(out, 'summary.txt'), 'w');
-pr2(fid, '\nDIAGNOSIS SUMMARY  (%d seeds, %d s each)\n', numel(SEEDS), KKMAX / 2);
+pr2(fid, '\nDIAGNOSIS SUMMARY  %s  (%d seeds, arrivals for %d s, then run until empty)\n', name, numel(SEEDS), ARRIVE_S);
 
 % A. the usual metrics
 pr2(fid, '\nA. Metrics (mean over seeds)\n');
@@ -171,6 +191,7 @@ for k = 1:numel(CONFIGS)
 end
 fclose(fid);
 fprintf('\nResults in %s\n', out);
+end
 
 % ======================================================================
 function pr2(fid, varargin)
