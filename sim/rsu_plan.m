@@ -78,10 +78,10 @@ function [rsu, msgs] = rsu_plan(rsu, W, t, sig, sigT, G, cfg)
 %     'rolling' every step, with the current predictions (proposed)
 %     'once'    at the start of each green, and again when a new turner comes
 %               into range (the RSU only sees about 150 m); in between the same
-%               commands are repeated, nothing is replanned ([5], CISE)
+%               commands are repeated, nothing is replanned ([5], SICE)
 %   Margins (cfg.margin)
 %     'geom'    from the conflict-zone geometry, PET and uncertainty (above)
-%     'fixed'   Db = Da = tau_safe = 4 s and h_min = 2 s ([5], CISE)
+%     'fixed'   Db = Da = tau_safe = 4 s and h_min = 2 s ([5], SICE)
 %
 %   Messages (to CAVs only, every step while the plan stands)
 %     turner      go = t + tau_k (leave the waiting point), unless it cannot
@@ -187,7 +187,7 @@ for ai = 1:2
     e.hi = e.lo;
     for i = 1:n
         if e.fixed(i) || e.turn(i) || e.mov(i) == 'R' || ~e.cav(i) || strict, continue; end
-        if e.d(i) < rsu.d_cmd || e.v(i) < 5, continue; end      % too close or queued
+        if e.d(i) < rsu.d_cmd || e.v(i) < rsu.v_cmd, continue; end      % too close or queued
         r = 1 - sqrt(max(0, 1 - rsu.a_shape * e.d(i) / e.v(i)^2));
         r = min(r, 1 - rsu.v_frac);
         cap = min(rsu.dmax, 0.5 * e.d(i) / e.v(i) * (1 / (1 - r) - 1));
@@ -198,7 +198,7 @@ for ai = 1:2
     if adv
         for i = 1:n
             if e.fixed(i) || e.turn(i) || e.mov(i) == 'R' || ~e.cav(i), continue; end
-            if e.d(i) < rsu.d_cmd || e.v(i) < 5, continue; end
+            if e.d(i) < rsu.d_cmd || e.v(i) < rsu.v_cmd, continue; end
             t_fast = travel_time(e.d(i), e.v(i), 1.0, C.V_LIM);
             e.lo_adv(i) = e.lo(i) - max(0, min(rsu.adv_max, e.d(i) / e.v(i) - t_fast));
         end
@@ -206,12 +206,13 @@ for ai = 1:2
     e.hold = ctl & e.cav & ~e.fixed & ~e.yld & e.mov ~= 'R' & ~strict;   % may be held (arrival-time MPC)
     e.cmd = e.hold | e.hi > e.lo + 1e-6;                         % may be commanded at all
     e.onc = e.mov ~= 'R';                          % can conflict with the other turner
+    e.dcmd = rsu.d_cmd; e.vcmd = rsu.v_cmd; e.strict = strict;   % for the diagnosis log
     Ln{ai} = e;
 end
 
 % ---------------- 2. planned turners and their margins ----------------
 T = struct('ai', {}, 'i', {}, 'id', {}, 'cidx', {}, 'Db', {}, 'Da', {}, 'DaC', {}, ...
-           'tclr', {}, 'tend', {}, 'v_t0', {}, 'sp', {});
+           'tclr', {}, 'tend', {}, 'v_t0', {}, 'sp', {}, 'part', {});
 for ai = 1:2
     a = apps(ai); o = apps(3 - ai); bi = 3 - ai;
     if ~strcmp(sig.(a), 'green'), continue; end
@@ -227,6 +228,7 @@ for ai = 1:2
         if ctl && e.v(i) > 1 && e.s(i) < P.s_wait - 1, v_t0 = vt; end
         nb = numel(f.id);
         Db = nan(1, nb); Da = nan(1, nb); DaC = nan(1, nb);
+        part = nan(5, nb);          % diagnosis: [dexit; dent_k; tclr_k; dent; u] per oncoming vehicle
         for m = 1:nb
             qz = rowFor(rows, G, o, f.mov(m));
             if isempty(qz), continue; end
@@ -251,12 +253,13 @@ for ai = 1:2
             Db(m) = dexit - dent_k + rsu.pet + u;
             Da(m) = tclr_k - dent + rsu.pet + u;
             DaC(m) = tclr_k - dent + rsu.pet + z * sqrt(sig_k^2 + s_ctl^2);
+            part(:, m) = [dexit; dent_k; tclr_k; dent; u];
             if fixedM, Db(m) = rsu.tau_safe; Da(m) = rsu.tau_safe; DaC(m) = rsu.tau_safe; end
         end
         T(end+1) = struct('ai', ai, 'i', i, 'id', e.id(i), 'cidx', find(isfinite(Db)), ...
             'Db', Db, 'Da', Da, 'DaC', DaC, ...
             'tclr', travel_time(max(rows(:, 3)) + L - P.s_wait, v_t0, 1.5, vt), ...
-            'tend', sigT.(a)(2) - t, 'v_t0', v_t0, 'sp', P.s_wait); %#ok<AGROW>
+            'tend', sigT.(a)(2) - t, 'v_t0', v_t0, 'sp', P.s_wait, 'part', part); %#ok<AGROW>
     end
 end
 nT = numel(T);
@@ -301,6 +304,8 @@ switch cfg.slot
         [ok, R] = evalBest(Ln, T, sl, h, adv, rsu.w_adv);
         if ok, best = R; best.sl = sl; end
 end
+Slog = S; if exist('S0', 'var'), Slog = S0; end
+rsu = planLog(rsu, t, Ln, T, Slog, best);         % diagnosis log (no effect on the plan)
 if isempty(best), return; end
 rsu.plans = rsu.plans + 1;
 % diagnostics: how often the joint optimizer chooses differently from the
@@ -390,6 +395,81 @@ for ai = 1:2
     end
 end
 if once, rsu.once_msgs = msgs; end
+end
+
+% ======================================================================
+function rsu = planLog(rsu, t, Ln, T, S, best)
+% Diagnosis log, one row per planned turner and candidate slot p (up to 4).
+% The slot puts turner k after oncoming vehicle mb = c(p-1) and before
+% ma = c(p) (c: the conflicting oncoming vehicles in lane order). Columns
+% (PLOG_COLS in main_diagnose):
+%  1 t           2 app (1 E, 2 W)  3 turner id   4 turner CAV   5 turner dist
+%    to waiting point [m]   6 turner speed   7 n planned turners   8 slot p
+%  9 n slots    10 lo_k (earliest go time from now)  11 slot usable alone
+% 12 slot chosen (1) / other slot chosen (0) / no plan (-1)
+% 13 mb id  14 mb CAV  15 lo_mb  16 Db (needed after mb)
+% 17 ma id  18 ma CAV  19 lo_ma  20 Da (needed before ma)
+% 21 have = lo_ma - max(lo_k, lo_mb + Db)   (room for Da; NaN if no ma)
+% 22 short = Da - have  (> 0: the gap is too short without changes)
+% 23 shape_ma = hi_ma - lo_ma (allowed delay of ma)
+% 24 pull_mb = lo_mb - lo_adv_mb (allowed advance of mb)
+% 25 why ma cannot be shaped: 0 can, 1 human, 2 too close (< d_cmd),
+%    3 slow/queued (< v_cmd), 4 past stop line / fixed, 5 right-turner,
+%    6 strict rule
+% 26 why mb cannot be pulled (same codes)
+% parts of the margins:  Db = dexit_mb - dent_k + PET + u_mb
+%                        Da = tclr_k  - dent_ma + PET + u_ma
+% 27 dexit_mb  28 dent_k (zone of mb)  29 u_mb
+% 30 tclr_k (zone of ma)  31 dent_ma  32 u_ma  33 PET
+% 34 turner moving at the waiting point (v_t0 > 0)
+% 35 sigma_ma (prediction sd)   36 sigma_mb
+% 37 ma speed  38 ma dist to stop line  39 mb speed  40 mb dist
+if numel(rsu.plog) > 4e6, return; end            % memory guard
+nT = numel(T);
+for k = 1:nT
+    ai = T(k).ai; e = Ln{ai}; f = Ln{3 - ai}; i = T(k).i;
+    c = T(k).cidx; nsl = numel(c) + 1;
+    for p = 1:min(nsl, 4)
+        r = nan(1, 40);
+        r(1:10) = [t, ai, T(k).id, e.cav(i), T(k).sp - e.s(i), e.v(i), nT, p, nsl, e.lo(i)];
+        r(11) = any(S{k} == p);
+        if isempty(best), r(12) = -1; else, r(12) = best.sl(k) == p; end
+        lob = -inf; Db = 0;
+        if p > 1
+            mb = c(p - 1);
+            Db = T(k).Db(mb); lob = f.lo(mb);
+            r(13:16) = [f.id(mb), f.cav(mb), f.lo(mb), Db];
+            r(24) = f.lo(mb) - f.lo_adv(mb);
+            r(26) = whyNot(f, mb);
+            r([27 28 29]) = T(k).part([1 2 5], mb)';
+            r(36) = f.sd(mb); r(39:40) = [f.v(mb), f.d(mb)];
+        end
+        if p <= numel(c)
+            ma = c(p);
+            r(17:20) = [f.id(ma), f.cav(ma), f.lo(ma), T(k).Da(ma)];
+            r(21) = f.lo(ma) - max(e.lo(i), lob + Db);
+            r(22) = T(k).Da(ma) - r(21);
+            r(23) = f.hi(ma) - f.lo(ma);
+            r(25) = whyNot(f, ma);
+            r([30 31 32]) = T(k).part([3 4 5], ma)';
+            r(35) = f.sd(ma); r(37:38) = [f.v(ma), f.d(ma)];
+        end
+        r(33) = rsu.pet; r(34) = T(k).v_t0 > 0;
+        rsu.plog(end + 1, :) = r;
+    end
+end
+end
+
+function w = whyNot(f, m)
+% why an oncoming vehicle cannot be given a new shaping command (0 = it can)
+if f.fixed(m),          w = 4;     % past its stop line
+elseif f.mov(m) == 'R', w = 5;     % a right-turner (no conflict)
+elseif ~f.cav(m),       w = 1;     % human driver
+elseif f.strict,        w = 6;     % C4_STRICT: no shaping at all
+elseif f.d(m) < f.dcmd, w = 2;     % too close to its stop line
+elseif f.v(m) < f.vcmd, w = 3;     % slow (queued)
+else,                   w = 0;
+end
 end
 
 % ======================================================================

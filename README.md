@@ -10,7 +10,7 @@ SICE Festival 2026 (SICE Annual Conference), Yokohama, Japan.
 
 This branch is the **journal version (v2)**: a single simulation engine for every configuration, real
 turning paths, a physics-informed GPR with uncertainty and online learning, and an arrival-time MPC.
-The code and results of the conference paper are kept in `cise/`.
+The code and results of the conference paper are kept in `sice/`.
 
 ---
 
@@ -24,10 +24,10 @@ behind it waits too.
 
 [5] = M. Hasan, S. Doman, A. S. M. Bakibillah, M. A. S. Kamal, K. Yamada, "An Optimal Right-Turn
 Coordination System for Connected and Automated Vehicles at Urban Intersections", submitted to Computers,
-Materials & Continua (version of October 21, 2025); reference [5] of the CISE paper.
+Materials & Continua (version of October 21, 2025); reference [5] of the SICE paper.
 
 This version extends the right-turn coordination of Hasan et al. [5] (one turner, IDM arrival estimate,
-oncoming cars may yield without limit, planned once per green) and of the CISE paper (GPR and QP-MPC).
+oncoming cars may yield without limit, planned once per green) and of the SICE paper (GPR and QP-MPC).
 The road is urban: speed limit 50 km/h, drivers' desired speeds 35 to 55 km/h; CAVs keep the limit.
 
 A Road Side Unit (RSU) receives the state of every connected vehicle over V2X and decides, every 0.5 s and
@@ -79,8 +79,8 @@ function/     settings, traffic schedule, runners (study, sweeps, scenarios, tra
               statistics and figure functions
 main/         the scripts you run (F5), see below
 output/       results of this version, one folder per step (see below and output/README.md)
-cise/         everything of the conference paper: v1 code, its full results, older files
-              (see cise/README.md); new runs never write there
+sice/         everything of the conference paper: v1 code, its full results, older files
+              (see sice/README.md); new runs never write there
 ```
 
 ## Configurations
@@ -90,7 +90,7 @@ cise/         everything of the conference paper: v1 code, its full results, old
 | C1 | IDM, human (noise, individual parameters) | none, human gap rule | | |
 | V2V_MPC | MPC | V2V, on-board gap check | | |
 | C2 | IDM tracking the target time | **method of [5]**: slot search once per green, 4 s gap, turners one after another | IDM forward sim. | target times |
-| C3 | MPC | **CISE method**: as C2 | GPR | target times |
+| C3 | MPC | **SICE method**: as C2 | GPR | target times |
 | **C4** | **MPC** | **joint slot optimizer every 0.5 s, gap shaping (later / earlier), uncertainty margins, eco approach** | **PI-GPR, online** | **target times** |
 | C4_NOUNC | as C4, no uncertainty term in the margins | | | |
 | C4_NOONLINE | as C4, no online learning | | | |
@@ -99,11 +99,12 @@ cise/         everything of the conference paper: v1 code, its full results, old
 | C4_SEQ | as C4, turners one after another (the successive search of [5]) | | | |
 | C4_NOADV | as C4, oncoming CAVs only asked to arrive later, never earlier | | | |
 | C4_ONCE | as C4, planned once per green (as [5]) | | | |
+| C4_ORACLE | diagnosis only: C4 with the shaping limits removed (upper bound, not realistic, never a paper result) | | | |
 
 Set the configuration by name in `main_one.m` or `main_animation.m`.
 
 Also available (not in the default study): V2V_IDM, C2G (C2 with GPR), C3I (C3 with the IDM estimator),
-the factorial of the CISE paper.
+the factorial of the SICE paper.
 
 Right-turn priority: every configuration follows the Road Traffic Act (art. 37). The right-turner yields:
 its on-board check only lets it turn into a gap that exists. Every RSU configuration, including C2 and C3,
@@ -132,6 +133,7 @@ Then open a script in `main/`, change the settings block at the top if you want,
 | `main_train.m` | Train the estimators (GPR, PI-GPR) on seeds 1-20. **Run it first, and again after any change to the traffic model** | 15-30 min |
 | `main_one.m` | Run one configuration, with or without animation, and save its figures | a few minutes |
 | `main_all.m` | Everything for the paper: training, main study (12 configurations x 20 seeds), figures, scenarios, stress tests | about a day; switch parts off in its settings |
+| `main_diagnose.m` | Diagnosis: V2V_MPC, C4 and C4_ORACLE on 10 seeds with the RSU planner log (needed vs available gaps, why shaping is not possible) -> `output/6_diagnosis/` | 1-2 h |
 | `main_figures.m` | Redraw the figures from results that already exist | 10-20 min |
 
 After `git pull`, start with `main_train.m`, look at one run with `main_animation.m`, then start

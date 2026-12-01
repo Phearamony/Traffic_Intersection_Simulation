@@ -9,12 +9,12 @@ function run_ablation(seeds, kkmax, with_estimator, cfgs)
 %   Configurations (sim/sim_config.m):
 %     C1 human drivers | V2V_MPC (CAVs, no RSU) | C2 the method of [5]
 %     (IDM, IDM estimator, 4 s gap, once per green, turners one after
-%     another) | C3 the CISE method (as C2 with GPR and QP-MPC) |
+%     another) | C3 the SICE method (as C2 with GPR and QP-MPC) |
 %     C4 proposed | C4 with one part changed: C4_NOUNC (no uncertainty
 %     margins), C4_NOONLINE (no online learning), C4_SPEED (speed advice),
 %     C4_STRICT (existing gaps only), C4_SEQ (turners one after another,
 %     as [5]), C4_NOADV (no pulling forward), C4_ONCE (planned once per green)
-%   Also available: V2V_IDM, C2G, C3I (the factorial of the CISE paper).
+%   Also available: V2V_IDM, C2G, C3I (the factorial of the SICE paper).
 %   All share the traffic of each seed. Output in output/2_main_study/:
 %     ablation_runs.csv     one row per (seed, configuration), every metric
 %     estimator_runs.csv    estimator accuracy per seed (with_estimator)

@@ -27,11 +27,14 @@ function cfg = sim_config(name)
 %   slot    'opt' joint optimizer | 'seq' successive, as in [5] | 'strict'
 %           existing gaps only (rsu_plan); every rule keeps the right-turn
 %           priority of the Road Traffic Act (art. 37) and the same limits
-%   plan    'rolling' every step | 'once' at the start of each green ([5], CISE)
+%   plan    'rolling' every step | 'once' at the start of each green ([5], SICE)
 %   margin  'geom' conflict-zone geometry + PET + uncertainty |
-%           'fixed' 4 s safety gap and 2 s headway ([5], CISE)
+%           'fixed' 4 s safety gap and 2 s headway ([5], SICE)
 %   adv     1 = the RSU may also ask CAVs to arrive earlier (up to the limit)
 %   eco     1 = CAVs that have to wait anyway get their planned arrival time
+%   oracle  1 = diagnosis only (C4_ORACLE): the shaping limits of rsu_init
+%           are removed to see the best a gap-shaping optimizer could do on
+%           this traffic; speeds may be unrealistic, never a paper result
 %   label   results label;  fig  suffix of the figure names
 %
 %   Reference methods, rebuilt in this engine with the same traffic, the
@@ -39,11 +42,11 @@ function cfg = sim_config(name)
 %     C2  [5] Hasan et al.: IDM vehicles that track their target crossing
 %         times, IDM forward simulation, fixed 4 s gap, planned once per
 %         green, turners one after another
-%     C3  CISE (conference paper): as C2 with GPR estimator and QP-MPC
+%     C3  SICE (conference paper): as C2 with GPR estimator and QP-MPC
 
 c = struct('ctrl', 'idm', 'coord', 'none', 'est', 'idm', 'msg', 'speed', ...
            'unc_z', 0, 'online', 0, 'spat', 0, 'slot', 'opt', 'plan', 'rolling', ...
-           'margin', 'geom', 'adv', 0, 'eco', 0, 'label', '', 'fig', '', 'name', name);
+           'margin', 'geom', 'adv', 0, 'eco', 0, 'oracle', 0, 'label', '', 'fig', '', 'name', name);
 ref = {'coord', 'rsu'; 'spat', 1; 'msg', 'time'; 'slot', 'seq'; 'plan', 'once'; ...
        'margin', 'fixed'; 'eco', 1};
 switch upper(name)
@@ -63,7 +66,7 @@ switch upper(name)
     case 'C3I'
         c = setf(c, ref); c.ctrl = 'mpc'; c.est = 'idm';
         c.label = 'C3I_mpc_rsu';     c.fig = 'mpc_rsu';
-    case 'C3'                                  % CISE
+    case 'C3'                                  % SICE
         c = setf(c, ref); c.ctrl = 'mpc'; c.est = 'gpr';
         c.label = 'C3_mpc_rsu_gpr';  c.fig = 'mpc_rsu_gpr';
     case 'C4'                                  % proposed
@@ -91,6 +94,9 @@ switch upper(name)
     case 'C4_ONCE'
         c = sim_config('C4'); c.plan = 'once';
         c.label = 'C4_once';         c.fig = 'proposed_once';
+    case 'C4_ORACLE'                           % diagnosis only (upper bound)
+        c = sim_config('C4'); c.oracle = 1; c.unc_z = 0;
+        c.label = 'C4_oracle';       c.fig = 'proposed_oracle';
     otherwise
         error('sim_config: unknown configuration %s', name);
 end

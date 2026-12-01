@@ -51,7 +51,7 @@ writetable(stats, fullfile(out_dir, 'ablation_stats.csv'));
 % ---------- paired comparisons (B minus A) ----------
 cmp = { 'C1_human',        'C4_proposed';      % proposed vs uncoordinated
         'C2_idm_rsu',      'C4_proposed';      % proposed vs the method of [5]
-        'C3_mpc_rsu_gpr',  'C4_proposed';      % proposed vs the CISE method
+        'C3_mpc_rsu_gpr',  'C4_proposed';      % proposed vs the SICE method
         'V2V_MPC',         'C4_proposed';      % proposed vs connected, no RSU
         'C4_no_unc',       'C4_proposed';      % uncertainty margins
         'C4_no_online',    'C4_proposed';      % online learning

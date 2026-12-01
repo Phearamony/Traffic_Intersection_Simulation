@@ -8,7 +8,7 @@
 % given it a slot). The window title shows the configuration and time.
 % Close the figure window to skip to the next configuration.
 %
-% Configurations: C1 (human), V2V_MPC (CAVs, no RSU), C2 ([5]), C3 (CISE),
+% Configurations: C1 (human), V2V_MPC (CAVs, no RSU), C2 ([5]), C3 (SICE),
 % C4 (proposed), C4_NOUNC, C4_NOONLINE, C4_SPEED, C4_STRICT, C4_SEQ,
 % C4_NOADV, C4_ONCE (C4 with one part changed); also V2V_IDM, C2G, C3I.
 
