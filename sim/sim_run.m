@@ -51,6 +51,7 @@ V = vehTemplate(); V(1) = [];
 DONE = V;
 Q = struct('E', V, 'W', V);                % entry queues
 nextId = struct('E', 3000, 'W', 4000);
+HG = zeros(0, 3);          % [turner id, seconds held by its go time with a gap, first time]
 count = struct('guard', 0, 'stopguard', 0, 'qp', 0, 'qpfail', 0, 'blocked', 0, ...
                'msg_sent', 0, 'msg_lost', 0, 'guard_log', zeros(0, 4));
 
@@ -195,6 +196,11 @@ for KK = 1:KKmax
                 if ok && strcmp(cfg.coord, 'rsu') && strcmp(cfg.msg, 'time') && held(V(i), t) ...
                         && isfield(V(i).msg, 'go') && isfinite(V(i).msg.go) && t < V(i).msg.go - 0.25
                     ok = false;
+                    % diagnosis: seconds a turner is held by its go time while
+                    % its own gap check would let it go (R.held_go)
+                    hg = find(HG(:, 1) == V(i).id, 1);
+                    if isempty(hg), HG(end+1, :) = [V(i).id, 0, t]; hg = size(HG, 1); end %#ok<AGROW>
+                    HG(hg, 2) = HG(hg, 2) + dt;
                 end
             else
                 [ok, why] = turn_gap_ok(i, V, G, sig, 'human', 0.7 + V(i).hm);
@@ -383,6 +389,7 @@ for k = 1:numel(DONE), DONE(k).entered = true; end
 R.veh = [DONE, V, VQ];
 R.log = LOG(1:nlog, :);
 R.G = G; R.cfg = cfg; R.S = S; R.count = count; R.t_end = t_stop;
+R.held_go = HG;
 R.est = [];
 if ~isempty(rsu), R.est = rsu_results(rsu); end
 end
