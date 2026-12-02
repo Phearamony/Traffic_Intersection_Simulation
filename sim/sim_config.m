@@ -36,8 +36,14 @@ function cfg = sim_config(name)
 %           make its green is never planned after the green ends (rsu_plan)
 %   yield   1 = courtesy yield: a moving oncoming CAV with nobody close behind
 %           may slow a little more so a turner goes first (rsu_plan)
-%   gohold  1 = a turner waits for its RSU go time even when its own gap
-%           check says go; 0 = the go time is advice only (C4_NOHOLD)
+%   gomode  what a turner does when its own gap check says go but its RSU
+%           go time is still ahead:
+%           'hold'    wait for the go time ([5], SICE, C4_HOLD)
+%           'advice'  go at once, the go time is advice only (C4_ADVICE)
+%           'confirm' wait and send its measurements of the oncoming
+%                     vehicles to the RSU, which corrects its prediction
+%                     (measurement update) and replans; the new go time is
+%                     a command (C4, request-confirm protocol)
 %   oracle  1 = diagnosis only (C4_ORACLE): the shaping limits of rsu_init
 %           are removed to see the best a gap-shaping optimizer could do on
 %           this traffic; speeds may be unrealistic, never a paper result
@@ -52,7 +58,7 @@ function cfg = sim_config(name)
 
 c = struct('ctrl', 'idm', 'coord', 'none', 'est', 'idm', 'msg', 'speed', ...
            'unc_z', 0, 'online', 0, 'spat', 0, 'slot', 'opt', 'plan', 'rolling', ...
-           'margin', 'geom', 'adv', 0, 'eco', 0, 'oracle', 0, 'green', 0, 'yield', 0, 'gohold', 1, 'label', '', 'fig', '', 'name', name);
+           'margin', 'geom', 'adv', 0, 'eco', 0, 'oracle', 0, 'green', 0, 'yield', 0, 'gomode', 'hold', 'label', '', 'fig', '', 'name', name);
 ref = {'coord', 'rsu'; 'spat', 1; 'msg', 'time'; 'slot', 'seq'; 'plan', 'once'; ...
        'margin', 'fixed'; 'eco', 1};
 switch upper(name)
@@ -78,14 +84,22 @@ switch upper(name)
     case 'C4'                                  % proposed
         c.coord = 'rsu'; c.ctrl = 'mpc'; c.est = 'pigpr'; c.spat = 1;
         c.msg = 'time'; c.unc_z = 1.645; c.online = 1; c.adv = 1; c.eco = 1;
-        c.green = 1;
+        c.green = 1; c.yield = 1; c.gomode = 'confirm';
         c.label = 'C4_proposed';     c.fig = 'proposed';
-    case 'C4_NOHOLD'                           % C4, go time as advice only
-        c = sim_config('C4'); c.gohold = 0;
-        c.label = 'C4_nohold';       c.fig = 'proposed_nohold';
-    case 'C4_YIELD'                            % C4 + courtesy yield
-        c = sim_config('C4'); c.yield = 1;
-        c.label = 'C4_yield';        c.fig = 'proposed_yield';
+    case 'C4_HOLD'                             % ablation: turner always waits for its go time
+        c = sim_config('C4'); c.gomode = 'hold';
+        c.label = 'C4_hold';         c.fig = 'proposed_hold';
+    case {'C4_ADVICE', 'C4_NOHOLD'}            % ablation: go time as advice only
+        c = sim_config('C4'); c.gomode = 'advice';
+        c.label = 'C4_advice';       c.fig = 'proposed_advice';
+    case 'C4_NOYIELD'                          % ablation: without courtesy yield
+        c = sim_config('C4'); c.yield = 0;
+        c.label = 'C4_noyield';      c.fig = 'proposed_noyield';
+    case 'C4_NOECO'                            % ablation: no eco arrival times
+        c = sim_config('C4'); c.eco = 0;
+        c.label = 'C4_noeco';        c.fig = 'proposed_noeco';
+    case 'C4_YIELD'                            % kept for older scripts: C4 has the yield now
+        c = sim_config('C4');
     case 'C4_NOGREEN'                          % ablation: without the green rule
         c = sim_config('C4'); c.green = 0;
         c.label = 'C4_nogreen';      c.fig = 'proposed_nogreen';

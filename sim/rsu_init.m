@@ -40,6 +40,11 @@ rsu.y_dmax = 3.0;                    % [s] largest extra delay of a yielding CAV
 rsu.y_vfrac = 0.6;                   % never slower than this fraction of its speed
 rsu.y_hfree = 4.0;                   % [s] no vehicle behind it within this headway
 rsu.n_yield = 0;                     % number of yields asked (diagnosis)
+% request-confirm protocol (cfg.gomode = 'confirm'): measurement update
+rsu.s_meas = 0.5;                    % [s] sd of a turner's measured arrival time of an oncoming vehicle
+rsu.req_in = struct('id', {}, 't', {}, 't_del', {}, 'meas', {});   % requests arrived this step
+rsu.kf = zeros(0, 8);                % [t, turner, vehicle, predicted, measured, corrected, sd before, sd after]
+rsu.reqlog = zeros(0, 4);            % [t sent, t answered, turner, new go time from now]
 if isfield(cfg, 'oracle') && cfg.oracle
     % C4_ORACLE (diagnosis only): shaping limits removed, see sim_config
     rsu.dmax = 10; rsu.v_frac = 0.3; rsu.a_shape = 3.0;

@@ -63,7 +63,16 @@ function [rsu, msgs] = rsu_plan(rsu, W, t, sig, sigT, G, cfg)
 %     a turner, is pushed by the vehicle ahead, or is a CAV within hi, and
 %     every vehicle earlier than lo is a pulled CAV within lo_adv.
 %
-%   Courtesy yield (cfg.yield, C4_YIELD)
+%   Request-confirm protocol (cfg.gomode = 'confirm', C4)
+%     The RSU predicts (PI-GPR), the turner measures. A turner whose own gap
+%     check says go before its go time waits and sends its measured
+%     stop-line times z of the oncoming vehicles (measure_oncoming). The RSU
+%     corrects its prediction with them (scalar Kalman update, step 1),
+%     replans for the whole intersection with the smaller uncertainty, and
+%     the new go time is the command: go now if it is due, otherwise wait.
+%     Logged in rsu.kf (each correction) and rsu.reqlog (each answer).
+%
+%   Courtesy yield (cfg.yield, on in C4)
 %     An oncoming CAV may slow more than the shaping limit so that a turner
 %     can go before it, only if all of these hold:
 %       it is moving (v >= v_cmd) and at least d_cmd from its stop line;
@@ -185,6 +194,25 @@ for ai = 1:2
         isT = F.mov(q) == 'R' && ~W.committed(ix(q));
         lo = tp(q); if isT, lo = tp(q) + (P.s_wait - sStop) / vt; end
         e = addE(e, F.ids(q), F.mov(q), W.cav(ix(q)), false, F.d(q), F.v(q), W.s(ix(q)), lo, sd(q), isT);
+    end
+    % measurement update (request-confirm protocol): a turner that had a gap
+    % before its go time sent its own measurement z of the oncoming vehicles'
+    % stop-line times; each predicted time is corrected like a scalar Kalman
+    % update, K = sd^2 / (sd^2 + s_meas^2), lo <- lo + K (z - lo),
+    % sd <- sqrt(1 - K) sd. A shaped vehicle keeps its target (below).
+    for r = 1:numel(rsu.req_in)
+        Mq = rsu.req_in(r).meas; age = t - rsu.req_in(r).t;
+        for q = 1:size(Mq, 1)
+            j = find(e.id == Mq(q, 1), 1);
+            if isempty(j) || e.fixed(j) || e.turn(j) || ~isfinite(e.lo(j)), continue; end
+            zt = Mq(q, 2) - age;                  % the measurement, moved to now
+            lo0 = e.lo(j); sd0 = e.sd(j);
+            if ~isfinite(sd0) || sd0 <= 0, continue; end
+            Kg = sd0^2 / (sd0^2 + rsu.s_meas^2);
+            e.lo(j) = lo0 + Kg * (zt - lo0);
+            e.sd(j) = sqrt(1 - Kg) * sd0;
+            rsu.kf(end+1, :) = [t, rsu.req_in(r).id, e.id(j), lo0, zt, e.lo(j), sd0, e.sd(j)];
+        end
     end
     n = numel(e.id);
     e.yld = ismember(e.id, blk);                  % blocked behind its turner, yields
@@ -380,6 +408,13 @@ for k = 1:nT
     vadv = NaN; if tk > 0.5, vadv = (T(k).sp - e.s(i)) / tk; end
     msgs(end+1) = struct('id', T(k).id, 'vadv', vadv, 'tgt', t + tk, 'spt', T(k).sp, ...
                          'go', t + tk, 'pull', false, 'hard', false); %#ok<AGROW>
+end
+% answers to the requests of this step: the corrected plan's go time is the
+% command (go now when it is due, otherwise wait for it)
+for r = 1:numel(rsu.req_in)
+    k = find([T.id] == rsu.req_in(r).id, 1); tk = NaN;
+    if ~isempty(k) && ~noslot(k), tk = best.tau{T(k).ai}(T(k).i); end
+    rsu.reqlog(end+1, :) = [rsu.req_in(r).t, t, rsu.req_in(r).id, tk];
 end
 timeMsg = strcmp(cfg.msg, 'time');
 for ai = 1:2

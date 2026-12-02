@@ -27,12 +27,12 @@ clear; close all;
 
 % ---------------- settings ----------------
 SEEDS    = 101:110;
-CONFIGS  = {'V2V_MPC', 'C4', 'C4_NOHOLD'};   % also: 'C4_YIELD', 'C4_NOGREEN', 'C4_ORACLE'
+CONFIGS  = {'V2V_MPC', 'C4_HOLD', 'C4_ADVICE', 'C4'};   % C4 = request-confirm; also 'C4_NOYIELD', 'C4_NOECO', 'C4_NOGREEN', 'C4_ORACLE'
 DEMANDS  = [0.20, 0.30];    % east-west flow [veh/s, both approaches], constant
                             % 'staged' = the main-study schedule (light/medium/heavy)
 ARRIVE_S = 360;             % arrivals during the first 360 s ...
 KKMAX    = 1600;            % ... then run until every vehicle has left (at most 800 s)
-TAG      = '_nohold';        % added to the folder name (demand_0.20_yield), so older results stay
+TAG      = '_confirm';        % added to the folder name (demand_0.20_yield), so older results stay
 % ------------------------------------------
 
 root = fileparts(fileparts(mfilename('fullpath')));
@@ -76,6 +76,7 @@ setenv('ABL_STUDY', 'diagnosis'); setenv('ABL_POINT', '-');
 PLOG = zeros(0, 2 + numel(PLOG_COLS));
 VEH = zeros(0, 2 + numel(VEH_COLS));
 NY = zeros(0, 2);                                  % [config, yields] per run
+NQ = zeros(0, 3);                                  % [config, requests, answered go] per run
 t_all = tic;
 for s = SEEDS
     setenv('ABL_SEED', num2str(s));
@@ -91,6 +92,13 @@ for s = SEEDS
             fprintf('[%s] delay %.1f s, RT delay %.1f s, gap wait %.1f s, shaped %d, pulled %d, yields %d\n', ...
                 cfg.label, M.delay_all_s, M.delay_rt_s, M.gap_rt_s, M.n_shaped, M.n_pulled, ny);
             NY(end + 1, :) = [k, ny]; %#ok<AGROW>
+            nreq = 0; nacc = 0;
+            if ~isempty(R.est) && isfield(R.est, 'reqlog') && ~isempty(R.est.reqlog)
+                nreq = size(R.est.reqlog, 1); nacc = sum(R.est.reqlog(:, 4) <= 0.25);
+                fprintf('[%s] requests %d, answered go %d (%.0f %%), corrections %d\n', cfg.label, ...
+                        nreq, nacc, 100 * nacc / nreq, size(R.est.kf, 1));
+            end
+            NQ(end + 1, :) = [k, nreq, nacc]; %#ok<AGROW>
             if ~isempty(R.est) && isfield(R.est, 'plog') && ~isempty(R.est.plog)
                 pl = R.est.plog;
                 PLOG = [PLOG; [repmat([s, k], size(pl, 1), 1), pl]]; %#ok<AGROW>
@@ -112,14 +120,15 @@ pr2(fid, '\nDIAGNOSIS SUMMARY  %s  (%d seeds, arrivals for %d s, then run until 
 
 % A. the usual metrics
 pr2(fid, '\nA. Metrics (mean over seeds)\n');
-pr2(fid, '%-12s %10s %10s %10s %8s %8s %8s\n', 'config', 'delay', 'RT delay', 'gap wait', 'shaped', 'pulled', 'yields');
+pr2(fid, '%-12s %10s %10s %10s %8s %8s %8s %8s %8s\n', 'config', 'delay', 'RT delay', 'gap wait', 'shaped', 'pulled', 'yields', 'requests', 'go %');
 Tr = readtable(fRuns);
 for k = 1:numel(CONFIGS)
     cfgk = sim_config(CONFIGS{k}); lab = cfgk.label;
     q = strcmp(Tr.label, lab);
-    pr2(fid, '%-12s %10.1f %10.1f %10.1f %8.1f %8.1f %8.1f\n', lab, mean(Tr.delay_all_s(q)), ...
+    qq = NQ(:, 1) == k;
+    pr2(fid, '%-12s %10.1f %10.1f %10.1f %8.1f %8.1f %8.1f %8.1f %8.0f\n', lab, mean(Tr.delay_all_s(q)), ...
        mean(Tr.delay_rt_s(q)), mean(Tr.gap_rt_s(q)), mean(Tr.n_shaped(q)), mean(Tr.n_pulled(q)), ...
-       mean(NY(NY(:, 1) == k, 2)));
+       mean(NY(NY(:, 1) == k, 2)), mean(NQ(qq, 2)), 100 * sum(NQ(qq, 3)) / max(sum(NQ(qq, 2)), 1));
 end
 
 % B. where the delay of finished trips comes from
