@@ -99,6 +99,7 @@ sice/         everything of the conference paper: v1 code, its full results, old
 | C4_SEQ | as C4, turners one after another (the successive search of [5]) | | | |
 | C4_NOADV | as C4, oncoming CAVs only asked to arrive later, never earlier | | | |
 | C4_ONCE | as C4, planned once per green (as [5]) | | | |
+| C4_NOGREEN | ablation: C4 without the green rule (the slot optimizer may push an oncoming car past its green end) | | | |
 | C4_ORACLE | diagnosis only: C4 with the shaping limits removed (upper bound, not realistic, never a paper result) | | | |
 
 Set the configuration by name in `main_one.m` or `main_animation.m`.
