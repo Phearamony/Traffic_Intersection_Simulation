@@ -63,6 +63,14 @@ function [rsu, msgs] = rsu_plan(rsu, W, t, sig, sigT, G, cfg)
 %     a turner, is pushed by the vehicle ahead, or is a CAV within hi, and
 %     every vehicle earlier than lo is a pulled CAV within lo_adv.
 %
+%   Green rule (cfg.green, proposed)
+%     An oncoming (or any planned) vehicle that can still reach its stop line
+%     before its green ends, lo_m <= G_end and nat_m <= G_end, must not be
+%     planned after it:  tau_m <= G_end. A delay of a few seconds that pushes
+%     a vehicle into the red would cost it a whole red phase, which J (stop-line
+%     delay only) does not see. Turners and vehicles whose time follows a
+%     turner of their own lane are not bound by it.
+%
 %   Cost and rules (cfg.slot)
 %     J = sum over all known vehicles of both approaches of
 %         max(tau - nat, 0)^2 + w_adv min(tau - nat, 0)^2
@@ -207,6 +215,12 @@ for ai = 1:2
     e.cmd = e.hold | e.hi > e.lo + 1e-6;                         % may be commanded at all
     e.onc = e.mov ~= 'R';                          % can conflict with the other turner
     e.dcmd = rsu.d_cmd; e.vcmd = rsu.v_cmd; e.strict = strict;   % for the diagnosis log
+    % green rule (cfg.green): end of this approach's green, from now; -inf
+    % when it is not green (nothing can still make it, no rule)
+    e.gend = -inf;
+    if isfield(cfg, 'green') && cfg.green && strcmp(sig.(apps(ai)), 'green')
+        e.gend = sigT.(apps(ai))(2) - (C.Y_EW(2) - C.Y_EW(1)) - t;
+    end
     Ln{ai} = e;
 end
 
@@ -576,6 +590,20 @@ for ai = 1:2
         if i > 1 && x(i) <= x(i - 1) + h + 0.01, continue; end     % pushed by the one ahead
         if e.cmd(i) && x(i) <= e.hi(i) + 0.01, continue; end     % commanded within its limit
         ok = false; return;
+    end
+    % green rule: a vehicle that can still make this green (lo and nat before
+    % its end) must not be planned after it. Not for a turner, a vehicle
+    % stuck behind a waiting turner, or one behind a planned turner of its
+    % own lane (its time follows that turner, not a shaping command).
+    if isfinite(e.gend)
+        tk = [T.ai] == ai & reshape(sl, 1, []) > 0;
+        firstT = min([T(tk).i, inf]);
+        for i = 1:numel(e.id)
+            if e.fixed(i) || e.turn(i) || e.yld(i) || e.mov(i) == 'R' || i > firstT, continue; end
+            if e.lo(i) <= e.gend && e.nat(i) <= e.gend && x(i) > e.gend + 0.01
+                ok = false; return;
+            end
+        end
     end
     m = ~e.fixed;
     dd = x(m) - e.nat(m);

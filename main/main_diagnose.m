@@ -27,7 +27,7 @@ clear; close all;
 
 % ---------------- settings ----------------
 SEEDS    = 101:110;
-CONFIGS  = {'V2V_MPC', 'C4', 'C4_ORACLE'};
+CONFIGS  = {'V2V_MPC', 'C4', 'C4_NOGREEN', 'C4_ORACLE'};   % C4_NOGREEN = C4 before the green rule
 DEMANDS  = [0.20, 0.30];    % east-west flow [veh/s, both approaches], constant
                             % 'staged' = the main-study schedule (light/medium/heavy)
 ARRIVE_S = 360;             % arrivals during the first 360 s ...
