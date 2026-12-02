@@ -26,6 +26,7 @@ KKMAX    = 1600;         % at most 800 s
 ANIMATE  = true;         % play both runs up to the end of the worst window
 DEBUG    = true;         % print the turners' gap checks of CFG_A inside the window
 VIEW     = 60;           % half-width of the animation view [m]
+WINDOW   = [];           % [t0 t1] to look at instead of the worst window, e.g. [195 265]
 % ------------------------------------------
 
 root = fileparts(fileparts(mfilename('fullpath')));
@@ -94,6 +95,7 @@ cum = cumsum(nA - nB);                  % extra vehicle-seconds of CFG_A up to t
 gap = nA - nB;
 [~, kmax] = max(movmean(gap, 31));      % worst 30 s window
 w0 = max(0, tt(kmax) - 30); w1 = tt(kmax) + 30;
+if ~isempty(WINDOW), w0 = WINDOW(1); w1 = WINDOW(2); end
 fprintf('\n4. Worst window: t = %.0f to %.0f s (up to %d more vehicles inside the network in %s)\n', ...
         w0, w1, max(gap), cA.label);
 fig = figure('Color', 'w', 'Position', [100 100 900 600]);

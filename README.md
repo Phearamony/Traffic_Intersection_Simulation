@@ -99,6 +99,7 @@ sice/         everything of the conference paper: v1 code, its full results, old
 | C4_SEQ | as C4, turners one after another (the successive search of [5]) | | | |
 | C4_NOADV | as C4, oncoming CAVs only asked to arrive later, never earlier | | | |
 | C4_ONCE | as C4, planned once per green (as [5]) | | | |
+| C4_NOHOLD | C4 with the RSU go time as advice only: a turner whose own gap check says go leaves at once | | | |
 | C4_YIELD | C4 + courtesy yield: a moving oncoming CAV with nobody within 4 s behind it may slow (to no less than 60% of its speed, at most 3 s) so a turner goes first | | | |
 | C4_NOGREEN | ablation: C4 without the green rule (the slot optimizer may push an oncoming car past its green end) | | | |
 | C4_ORACLE | diagnosis only: C4 with the shaping limits removed (upper bound, not realistic, never a paper result) | | | |
