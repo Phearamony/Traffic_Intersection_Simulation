@@ -52,8 +52,9 @@ DONE = V;
 Q = struct('E', V, 'W', V);                % entry queues
 nextId = struct('E', 3000, 'W', 4000);
 HG = zeros(0, 3);          % [turner id, seconds held by its go time with a gap, first time]
+UP = struct('id', {}, 't', {}, 't_del', {}, 'meas', {});   % turner requests on their way to the RSU
 count = struct('guard', 0, 'stopguard', 0, 'qp', 0, 'qpfail', 0, 'blocked', 0, ...
-               'msg_sent', 0, 'msg_lost', 0, 'guard_log', zeros(0, 4));
+               'msg_sent', 0, 'msg_lost', 0, 'guard_log', zeros(0, 4), 'req', 0);
 
 % one straight vehicle per approach at t = 0 (as in the earlier scripts)
 for a = 1:numel(apps)
@@ -152,6 +153,12 @@ for KK = 1:KKmax
             rsu = rsu_receive(rsu, V(i), t, chan.lat, G);
         end
         rsu = rsu_forget(rsu, V, DONE, t);
+        % turner requests that have arrived (request-confirm protocol)
+        rsu.req_in = UP([]);
+        if ~isempty(UP)
+            dl = [UP.t_del] <= t + 1e-9;
+            rsu.req_in = UP(dl); UP = UP(~dl);
+        end
         [rsu, msgs] = rsu_step(rsu, t, sig, sigT, G, cfg);
         % downlink with loss and latency
         for m = 1:numel(msgs)
@@ -192,17 +199,29 @@ for KK = 1:KKmax
             if V(i).isCAV
                 [ok, why] = turn_gap_ok(i, V, G, sig, 'cav', 1.5);
                 % a turner with an RSU go time leaves its waiting point at that
-                % time (the on-board check still has the final say); with
-                % cfg.gohold = 0 the go time is advice only: a turner whose own
-                % gap check says go leaves at once
-                if ok && strcmp(cfg.coord, 'rsu') && strcmp(cfg.msg, 'time') && cfg.gohold && held(V(i), t) ...
-                        && isfield(V(i).msg, 'go') && isfinite(V(i).msg.go) && t < V(i).msg.go - 0.25
+                % time (the on-board check still has the final say). When its
+                % own check says go before the go time (cfg.gomode):
+                %   'hold'    it waits for the go time
+                %   'advice'  it goes at once
+                %   'confirm' it waits and sends its measurements of the
+                %             oncoming vehicles to the RSU (uplink with the same
+                %             latency); the RSU corrects its prediction, replans
+                %             and its new go time is the command
+                if ok && strcmp(cfg.coord, 'rsu') && strcmp(cfg.msg, 'time') && held(V(i), t) ...
+                        && isfield(V(i).msg, 'go') && isfinite(V(i).msg.go) && t < V(i).msg.go - 0.25 ...
+                        && ~strcmp(cfg.gomode, 'advice')
                     ok = false;
                     % diagnosis: seconds a turner is held by its go time while
                     % its own gap check would let it go (R.held_go)
                     hg = find(HG(:, 1) == V(i).id, 1);
                     if isempty(hg), HG(end+1, :) = [V(i).id, 0, t]; hg = size(HG, 1); end %#ok<AGROW>
                     HG(hg, 2) = HG(hg, 2) + dt;
+                    if strcmp(cfg.gomode, 'confirm')
+                        UP(end+1) = struct('id', V(i).id, 't', t, ...
+                            't_del', t + ceil(chan.lat / dt - 1e-9) * dt, ...
+                            'meas', measure_oncoming(i, V, G)); %#ok<AGROW>
+                        count.req = count.req + 1;
+                    end
                 end
             else
                 [ok, why] = turn_gap_ok(i, V, G, sig, 'human', 0.7 + V(i).hm);
