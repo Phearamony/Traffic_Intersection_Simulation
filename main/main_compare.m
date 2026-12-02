@@ -30,6 +30,7 @@ VIEW     = 60;           % half-width of the animation view [m]
 
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(fullfile(root, 'sim')); addpath(fullfile(root, 'function'));
+set(groot, 'DefaultFigureVisible', 'on');      % in case an earlier script left figures hidden
 out = fullfile(root, 'output', '7_compare');
 if ~exist(out, 'dir'), mkdir(out); end
 

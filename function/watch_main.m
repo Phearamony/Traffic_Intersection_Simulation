@@ -44,6 +44,9 @@ for i = 1:size(extra, 1)
     setenv(extra{i, 1}, v);
 end
 S = abl_settings();
+% an interrupted figure script (make_figures, run_sweeps) can leave new
+% figures hidden for the rest of the MATLAB session; the animation must show
+set(groot, 'DefaultFigureVisible', 'on');
 cfg = sim_config(name);
 fprintf('\n=== watching %s | seed %d | nothing is saved ===\n', cfg.label, seed);
 setenv('ABL_WATCH_LABEL', sprintf('%s (seed %d)', cfg.label, seed));
