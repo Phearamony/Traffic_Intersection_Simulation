@@ -34,6 +34,12 @@ rsu.a_shape = 1.0;                   % [m/s2] deceleration used for the limit
 rsu.d_cmd = 40;                      % [m] no new command closer to the stop line
 rsu.adv_max = 1.5;                   % [s] largest gain asked of a pulled CAV (cfg.adv)
 rsu.v_cmd = 5;                       % [m/s] no new command to a slower (queued) vehicle
+% courtesy yield (cfg.yield, C4_YIELD): a moving oncoming CAV with nobody close
+% behind it may slow a little more so a turner can go first (rsu_plan)
+rsu.y_dmax = 3.0;                    % [s] largest extra delay of a yielding CAV
+rsu.y_vfrac = 0.6;                   % never slower than this fraction of its speed
+rsu.y_hfree = 4.0;                   % [s] no vehicle behind it within this headway
+rsu.n_yield = 0;                     % number of yields asked (diagnosis)
 if isfield(cfg, 'oracle') && cfg.oracle
     % C4_ORACLE (diagnosis only): shaping limits removed, see sim_config
     rsu.dmax = 10; rsu.v_frac = 0.3; rsu.a_shape = 3.0;

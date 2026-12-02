@@ -63,6 +63,18 @@ function [rsu, msgs] = rsu_plan(rsu, W, t, sig, sigT, G, cfg)
 %     a turner, is pushed by the vehicle ahead, or is a CAV within hi, and
 %     every vehicle earlier than lo is a pulled CAV within lo_adv.
 %
+%   Courtesy yield (cfg.yield, C4_YIELD)
+%     An oncoming CAV may slow more than the shaping limit so that a turner
+%     can go before it, only if all of these hold:
+%       it is moving (v >= v_cmd) and at least d_cmd from its stop line;
+%       nobody is close behind it: the next vehicle of its lane is at least
+%       y_hfree later (so no other vehicle is slowed);
+%       it slows to no less than y_vfrac of its speed, decelerating at most
+%       a_shape, and is delayed by at most y_dmax;
+%       it still makes its green (green rule).
+%     The slot optimizer decides whether it is worth it (J), with the same
+%     margins as any slot. Human drivers never yield.
+%
 %   Green rule (cfg.green, proposed)
 %     An oncoming (or any planned) vehicle that can still reach its stop line
 %     before its green ends, lo_m <= G_end and nat_m <= G_end, must not be
@@ -106,6 +118,7 @@ function [rsu, msgs] = rsu_plan(rsu, W, t, sig, sigT, G, cfg)
 msgs = struct('id', {}, 'vadv', {}, 'tgt', {}, 'spt', {}, 'go', {}, 'pull', {}, 'hard', {});
 C = G.C; L = C.VEH_L; sStop = C.L_APP - C.STOP; h = rsu.h_min;
 apps = 'EW'; z = cfg.unc_z;
+yieldOn = isfield(cfg, 'yield') && cfg.yield;          % courtesy yield (C4_YIELD)
 ctl = strcmp(cfg.msg, 'time') && strcmp(cfg.ctrl, 'mpc');
 strict = strcmp(cfg.slot, 'strict');
 once = strcmp(cfg.plan, 'once');
@@ -192,13 +205,20 @@ for ai = 1:2
     % stored when it was first shaped
     e.nat(e.ps == 0) = e.lo(e.ps == 0);
     e.nat = min(e.nat, e.lo);
-    e.hi = e.lo;
+    e.hi = e.lo; e.cy = false(1, n);
     for i = 1:n
         if e.fixed(i) || e.turn(i) || e.mov(i) == 'R' || ~e.cav(i) || strict, continue; end
         if e.d(i) < rsu.d_cmd || e.v(i) < rsu.v_cmd, continue; end      % too close or queued
         r = 1 - sqrt(max(0, 1 - rsu.a_shape * e.d(i) / e.v(i)^2));
         r = min(r, 1 - rsu.v_frac);
         cap = min(rsu.dmax, 0.5 * e.d(i) / e.v(i) * (1 / (1 - r) - 1));
+        if yieldOn && (i == n || e.lo(i + 1) >= e.lo(i) + rsu.y_hfree)
+            % courtesy yield: nobody close behind it, so only this CAV pays;
+            % it may slow to y_vfrac of its speed, by at most y_dmax
+            ry = min(1 - sqrt(max(0, 1 - rsu.a_shape * e.d(i) / e.v(i)^2)), 1 - rsu.y_vfrac);
+            capY = min(rsu.y_dmax, 0.5 * e.d(i) / e.v(i) * (1 / (1 - ry) - 1));
+            if capY > cap, cap = capY; e.cy(i) = true; end
+        end
         e.hi(i) = max(e.lo(i), e.nat(i) + cap);
     end
     % earliest arrival if asked to drive up to the speed limit
@@ -390,9 +410,11 @@ for ai = 1:2
                 if tm > e.nat(i) + 0.3
                     rsu.shp.id(end+1) = e.id(i); rsu.shp.nat(end+1) = t + e.nat(i);
                     rsu.shp.tgt(end+1) = t + tm; rsu.shp.t0(end+1) = t;
+                    if e.cy(i) && tm > e.nat(i) + rsu.dmax, rsu.n_yield = rsu.n_yield + 1; end
                 end
             else
-                rsu.shp.tgt(k) = max(rsu.shp.tgt(k), min(t + tm, rsu.shp.nat(k) + rsu.dmax));
+                dcap = rsu.dmax; if e.cy(i), dcap = max(rsu.dmax, rsu.y_dmax); end
+                rsu.shp.tgt(k) = max(rsu.shp.tgt(k), min(t + tm, rsu.shp.nat(k) + dcap));
                 tm = max(tm, rsu.shp.tgt(k) - t);
             end
         elseif cfg.eco && timeMsg && tau(i) > e.lo(i) + 0.5
