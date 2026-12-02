@@ -192,8 +192,10 @@ for KK = 1:KKmax
             if V(i).isCAV
                 [ok, why] = turn_gap_ok(i, V, G, sig, 'cav', 1.5);
                 % a turner with an RSU go time leaves its waiting point at that
-                % time (the on-board check still has the final say)
-                if ok && strcmp(cfg.coord, 'rsu') && strcmp(cfg.msg, 'time') && held(V(i), t) ...
+                % time (the on-board check still has the final say); with
+                % cfg.gohold = 0 the go time is advice only: a turner whose own
+                % gap check says go leaves at once
+                if ok && strcmp(cfg.coord, 'rsu') && strcmp(cfg.msg, 'time') && cfg.gohold && held(V(i), t) ...
                         && isfield(V(i).msg, 'go') && isfinite(V(i).msg.go) && t < V(i).msg.go - 0.25
                     ok = false;
                     % diagnosis: seconds a turner is held by its go time while

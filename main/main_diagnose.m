@@ -27,12 +27,12 @@ clear; close all;
 
 % ---------------- settings ----------------
 SEEDS    = 101:110;
-CONFIGS  = {'V2V_MPC', 'C4', 'C4_YIELD'};   % also: 'C4_NOGREEN', 'C4_ORACLE'
+CONFIGS  = {'V2V_MPC', 'C4', 'C4_NOHOLD'};   % also: 'C4_YIELD', 'C4_NOGREEN', 'C4_ORACLE'
 DEMANDS  = [0.20, 0.30];    % east-west flow [veh/s, both approaches], constant
                             % 'staged' = the main-study schedule (light/medium/heavy)
 ARRIVE_S = 360;             % arrivals during the first 360 s ...
 KKMAX    = 1600;            % ... then run until every vehicle has left (at most 800 s)
-TAG      = '_yield';        % added to the folder name (demand_0.20_yield), so older results stay
+TAG      = '_nohold';        % added to the folder name (demand_0.20_yield), so older results stay
 % ------------------------------------------
 
 root = fileparts(fileparts(mfilename('fullpath')));
