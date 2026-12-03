@@ -70,7 +70,10 @@ function [rsu, msgs] = rsu_plan(rsu, W, t, sig, sigT, G, cfg)
 %     CAV commanded at the last step the RSU uses that as its earliest time
 %     (sd 0.3 s), not a prediction from a motion that follows the RSU's own
 %     commands. A straight or left CAV is kept to its next green; lane order
-%     still applies. Human drivers and uncommanded CAVs keep the estimator.
+%     still applies. Its natural time nat (the reference in J and for its
+%     cap) stays its predicted arrival under its current plan: the earliest
+%     is only the lower bound. A turner's natural time is its earliest.
+%     Human drivers and uncommanded CAVs keep the estimator.
 %
 %   Earliest time of a CAV turner (cfg.turnlo = 'kin', step 8, fallback)
 %     A CAV turner follows the RSU's target time, so a prediction from its
@@ -208,10 +211,11 @@ for ai = 1:2
     end
     [~, o1] = sort(e.s, 'descend'); e = pick(e, o1);
     [~, ix] = ismember(F.ids, W.ids);
+    prd = e.lo; cw = false(size(e.lo));   % predicted arrival, and "commanded CAV with a reported earliest"
     for q = 1:numel(F.ids)
         if ~isfinite(tp(q)), continue; end
         isT = F.mov(q) == 'R' && ~W.committed(ix(q));
-        lo = tp(q); sq = sd(q);
+        lo = tp(q); sq = sd(q); pq = tp(q); cq = false;
         ea = W.early(ix(q));
         if cavW && W.cav(ix(q)) && isfinite(ea) && (isT || ismember(F.ids(q), rsu.lastCmd))
             % a CAV that follows the RSU (every turner, and any CAV commanded
@@ -221,6 +225,10 @@ for ai = 1:2
             lo = max(ea, 0);
             if ~isT && ~strcmp(sig.(a), 'green'), lo = max(lo, sigT.(a)(1) - t); end
             sq = 0.3;
+            % a straight or left CAV keeps its predicted arrival (what it will do
+            % under its current plan) as its natural time; the earliest arrival
+            % is only its lower bound. A turner's natural time is its earliest.
+            if ~isT, cq = true; pq = max(tp(q), lo); else, pq = lo; end
         elseif isT
             if kinT && W.cav(ix(q))
                 % a CAV turner moves as the RSU tells it: its prediction would
@@ -235,7 +243,9 @@ for ai = 1:2
             end
         end
         e = addE(e, F.ids(q), F.mov(q), W.cav(ix(q)), false, F.d(q), F.v(q), W.s(ix(q)), lo, sq, isT);
+        prd(end+1) = pq; cw(end+1) = cq; %#ok<AGROW>
     end
+    e.prd = prd; e.cw = cw;
     % measurement update (request-confirm protocol): a turner that had a gap
     % before its go time sent its own measurement z of the oncoming vehicles'
     % stop-line times; each predicted time is corrected like a scalar Kalman
@@ -247,12 +257,18 @@ for ai = 1:2
             j = find(e.id == Mq(q, 1), 1);
             if isempty(j) || e.fixed(j) || e.turn(j) || ~isfinite(e.lo(j)), continue; end
             zt = Mq(q, 2) - age;                  % the measurement, moved to now
-            lo0 = e.lo(j); sd0 = e.sd(j);
+            sd0 = e.sd(j);
             if ~isfinite(sd0) || sd0 <= 0, continue; end
             Kg = sd0^2 / (sd0^2 + rsu.s_meas^2);
-            e.lo(j) = lo0 + Kg * (zt - lo0);
+            if e.cw(j)
+                % commanded CAV: its earliest is reported, the measurement
+                % corrects its predicted (natural) arrival
+                lo0 = e.prd(j); e.prd(j) = max(e.lo(j), lo0 + Kg * (zt - lo0)); new = e.prd(j);
+            else
+                lo0 = e.lo(j); e.lo(j) = lo0 + Kg * (zt - lo0); e.prd(j) = e.lo(j); new = e.lo(j);
+            end
             e.sd(j) = sqrt(1 - Kg) * sd0;
-            rsu.kf(end+1, :) = [t, rsu.req_in(r).id, e.id(j), lo0, zt, e.lo(j), sd0, e.sd(j)];
+            rsu.kf(end+1, :) = [t, rsu.req_in(r).id, e.id(j), lo0, zt, new, sd0, e.sd(j)];
         end
     end
     n = numel(e.id);
@@ -274,6 +290,10 @@ for ai = 1:2
     % stored when it was first shaped
     e.nat(e.ps == 0) = e.lo(e.ps == 0);
     e.nat = min(e.nat, e.lo);
+    % a commanded CAV with a reported earliest: natural time = its predicted
+    % arrival under its current plan (not earlier than its earliest)
+    cwm = e.cw & e.ps == 0;
+    e.nat(cwm) = max(e.lo(cwm), e.prd(cwm));
     e.hi = e.lo; e.cy = false(1, n);
     for i = 1:n
         if e.fixed(i) || e.turn(i) || e.mov(i) == 'R' || ~e.cav(i) || strict, continue; end
