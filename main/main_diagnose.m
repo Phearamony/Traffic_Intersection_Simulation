@@ -27,12 +27,12 @@ clear; close all;
 
 % ---------------- settings ----------------
 SEEDS    = 101:110;
-CONFIGS  = {'V2V_MPC', 'C4_ADVICE', 'C4_NOFCFS', 'C4'};   % C4 = request-confirm; also 'C4_HOLD', 'C4_NOASK', 'C4_NOYIELD', 'C4_NOECO', 'C4_NOGREEN', 'C4_ORACLE'
+CONFIGS  = {'V2V_MPC', 'C4_NOKF', 'C4_CONFIRM', 'C4'};   % C4 = advice + CAV sensor data; also 'C4_HOLD', 'C4_NOFCFS', 'C4_NOASK', 'C4_NOYIELD', 'C4_NOECO', 'C4_NOGREEN', 'C4_ORACLE'
 DEMANDS  = [0.20, 0.30];    % east-west flow [veh/s, both approaches], constant
                             % 'staged' = the main-study schedule (light/medium/heavy)
 ARRIVE_S = 360;             % arrivals during the first 360 s ...
 KKMAX    = 1600;            % ... then run until every vehicle has left (at most 800 s)
-TAG      = '_fcfs';        % added to the folder name (demand_0.20_yield), so older results stay
+TAG      = '_kf';        % added to the folder name (demand_0.20_yield), so older results stay
 % ------------------------------------------
 
 root = fileparts(fileparts(mfilename('fullpath')));

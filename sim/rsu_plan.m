@@ -487,6 +487,7 @@ end
 % answers to the requests of this step: the corrected plan's go time is the
 % command (go now when it is due, otherwise wait for it)
 for r = 1:numel(rsu.req_in)
+    if rsu.req_in(r).id == 0, continue; end      % sensor data only, no request
     k = find([T.id] == rsu.req_in(r).id, 1); tk = NaN;
     if ~isempty(k) && ~noslot(k)
         % how long after its earliest arrival at the waiting point it may go
