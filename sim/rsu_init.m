@@ -16,7 +16,7 @@ rsu.collect = isfield(opts, 'collect') && opts.collect;
 rsu.eval = isfield(opts, 'est_eval') && opts.est_eval;
 rsu.plan = strcmp(cfg.coord, 'rsu') && ~rsu.collect && ~rsu.eval;
 rsu.known = struct('id', {}, 's', {}, 'v', {}, 'a', {}, 't', {}, 'p', {}, ...
-                   'app', {}, 'mov', {}, 'committed', {}, 'cav', {});
+                   'app', {}, 'mov', {}, 'committed', {}, 'cav', {}, 'early', {});
 rsu.snap_every = 2.0;                % [s] snapshot interval for learning / evaluation
 rsu.pending = struct('id', {}, 't', {}, 'app', {}, 'g', {}, 'z', {}, 'z4', {}, 'tphys', {}, 'pred', {});
 rsu.samples = zeros(0, 14);          % [t_snap id app(1=E,2=W) d v gap g n vl nR prior tphys y idm]

@@ -47,6 +47,9 @@ function cfg = sim_config(name)
 %   turnlo  earliest time of a CAV turner in the slot optimizer: 'est' from
 %           the estimator ([5], SICE), 'kin' kinematic (C4; the estimate of a
 %           commanded turner repeats the slow approach the RSU asked for)
+%   cavwin  1 = every CAV reports its earliest arrival with its state; the RSU
+%           uses it for turners and commanded CAVs instead of predicting
+%           them (C4)
 %   oracle  1 = diagnosis only (C4_ORACLE): the shaping limits of rsu_init
 %           are removed to see the best a gap-shaping optimizer could do on
 %           this traffic; speeds may be unrealistic, never a paper result
@@ -61,7 +64,7 @@ function cfg = sim_config(name)
 
 c = struct('ctrl', 'idm', 'coord', 'none', 'est', 'idm', 'msg', 'speed', ...
            'unc_z', 0, 'online', 0, 'spat', 0, 'slot', 'opt', 'plan', 'rolling', ...
-           'margin', 'geom', 'adv', 0, 'eco', 0, 'oracle', 0, 'green', 0, 'yield', 0, 'gomode', 'hold', 'turnlo', 'est', 'label', '', 'fig', '', 'name', name);
+           'margin', 'geom', 'adv', 0, 'eco', 0, 'oracle', 0, 'green', 0, 'yield', 0, 'gomode', 'hold', 'turnlo', 'est', 'cavwin', 0, 'label', '', 'fig', '', 'name', name);
 ref = {'coord', 'rsu'; 'spat', 1; 'msg', 'time'; 'slot', 'seq'; 'plan', 'once'; ...
        'margin', 'fixed'; 'eco', 1};
 switch upper(name)
@@ -87,7 +90,7 @@ switch upper(name)
     case 'C4'                                  % proposed
         c.coord = 'rsu'; c.ctrl = 'mpc'; c.est = 'pigpr'; c.spat = 1;
         c.msg = 'time'; c.unc_z = 1.645; c.online = 1; c.adv = 1; c.eco = 1;
-        c.green = 1; c.yield = 1; c.gomode = 'confirm'; c.turnlo = 'kin';
+        c.green = 1; c.yield = 1; c.gomode = 'confirm'; c.turnlo = 'kin'; c.cavwin = 1;
         c.label = 'C4_proposed';     c.fig = 'proposed';
     case 'C4_HOLD'                             % ablation: turner always waits for its go time
         c = sim_config('C4'); c.gomode = 'hold';
@@ -95,8 +98,8 @@ switch upper(name)
     case {'C4_ADVICE', 'C4_NOHOLD'}            % ablation: go time as advice only
         c = sim_config('C4'); c.gomode = 'advice';
         c.label = 'C4_advice';       c.fig = 'proposed_advice';
-    case 'C4_TURNEST'                          % ablation: CAV turner's earliest time from the estimator
-        c = sim_config('C4'); c.turnlo = 'est';
+    case 'C4_TURNEST'                          % ablation: CAVs predicted by the estimator (step 7 C4)
+        c = sim_config('C4'); c.turnlo = 'est'; c.cavwin = 0;
         c.label = 'C4_turnest';      c.fig = 'proposed_turnest';
     case 'C4_NOYIELD'                          % ablation: without courtesy yield
         c = sim_config('C4'); c.yield = 0;
