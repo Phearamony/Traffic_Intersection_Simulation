@@ -474,7 +474,11 @@ end
 % command (go now when it is due, otherwise wait for it)
 for r = 1:numel(rsu.req_in)
     k = find([T.id] == rsu.req_in(r).id, 1); tk = NaN;
-    if ~isempty(k) && ~noslot(k), tk = best.tau{T(k).ai}(T(k).i); end
+    if ~isempty(k) && ~noslot(k)
+        % how long after its earliest arrival at the waiting point it may go
+        % (<= 0.25 s: "go as you arrive")
+        tk = best.tau{T(k).ai}(T(k).i) - Ln{T(k).ai}.lo(T(k).i);
+    end
     rsu.reqlog(end+1, :) = [rsu.req_in(r).t, t, rsu.req_in(r).id, tk];
 end
 timeMsg = strcmp(cfg.msg, 'time');

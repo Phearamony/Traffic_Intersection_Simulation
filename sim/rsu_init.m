@@ -44,7 +44,7 @@ rsu.n_yield = 0;                     % number of yields asked (diagnosis)
 rsu.s_meas = 0.5;                    % [s] sd of a turner's measured arrival time of an oncoming vehicle
 rsu.req_in = struct('id', {}, 't', {}, 't_del', {}, 'meas', {});   % requests arrived this step
 rsu.kf = zeros(0, 8);                % [t, turner, vehicle, predicted, measured, corrected, sd before, sd after]
-rsu.reqlog = zeros(0, 4);            % [t sent, t answered, turner, new go time from now]
+rsu.reqlog = zeros(0, 4);            % [t sent, t answered, turner, planned go minus its earliest]
 if isfield(cfg, 'oracle') && cfg.oracle
     % C4_ORACLE (diagnosis only): shaping limits removed, see sim_config
     rsu.dmax = 10; rsu.v_frac = 0.3; rsu.a_shape = 3.0;
