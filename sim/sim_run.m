@@ -199,6 +199,7 @@ for KK = 1:KKmax
         if V(i).mov == 'R' && ~V(i).committed && V(i).s >= P.s_stop - 40
             if V(i).isCAV
                 [ok, why] = turn_gap_ok(i, V, G, sig, 'cav', 1.5);
+                okOwn = ok;
                 % a turner with an RSU go time leaves its waiting point at that
                 % time (the on-board check still has the final say). When its
                 % own check says go before the go time (cfg.gomode):
@@ -208,8 +209,16 @@ for KK = 1:KKmax
                 %             oncoming vehicles to the RSU (uplink with the same
                 %             latency); the RSU corrects its prediction, replans
                 %             and its new go time is the command
+                % The go time is when it may LEAVE its waiting point, so a turner
+                % still driving there is held only if it would arrive before its
+                % go time (now + its earliest arrival there < go time); a plan
+                % that says "go as you arrive" lets it roll through into the gap.
+                ew = 0;
+                if ok && isfield(V(i).msg, 'go') && isfinite(V(i).msg.go)
+                    ew = cav_earliest(V(i), G); if ~isfinite(ew), ew = 0; end
+                end
                 if ok && strcmp(cfg.coord, 'rsu') && strcmp(cfg.msg, 'time') && held(V(i), t) ...
-                        && isfield(V(i).msg, 'go') && isfinite(V(i).msg.go) && t < V(i).msg.go - 0.25 ...
+                        && isfield(V(i).msg, 'go') && isfinite(V(i).msg.go) && t + ew < V(i).msg.go - 0.25 ...
                         && ~strcmp(cfg.gomode, 'advice')
                     ok = false;
                     % diagnosis: seconds a turner is held by its go time while
@@ -230,6 +239,12 @@ for KK = 1:KKmax
             if ~isempty(opts.debug_turn) && t >= opts.debug_turn(1) && t <= opts.debug_turn(2) && ~isempty(why)
                 fprintf('t %.1f turner %d s %.1f: blocked by %d t_arr %.2f < %.2f (s %.1f v %.1f a %.2f)\n', ...
                         t, V(i).id, V(i).s, why);
+            end
+            if isfield(opts, 'trace_go') && ~isempty(opts.trace_go) && V(i).isCAV ...
+                    && t >= opts.trace_go(1) && t <= opts.trace_go(2)
+                gt = NaN; if isfield(V(i).msg, 'go'), gt = V(i).msg.go - t; end
+                fprintf('t %6.1f turner %d d_wait %6.1f v %4.1f own %d go-t %6.2f -> %d\n', ...
+                        t, V(i).id, P.s_wait - V(i).s, V(i).v, okOwn, gt, ok);
             end
             V(i).go = ok;
             if ok && V(i).s >= P.s_wait - 0.3, V(i).committed = true; end
