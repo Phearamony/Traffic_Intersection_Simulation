@@ -156,6 +156,12 @@ for KK = 1:KKmax
             rsu = rsu_receive(rsu, V(i), t, chan.lat, G, ea);
         end
         rsu = rsu_forget(rsu, V, DONE, t);
+        % continuous measurement update (cfg.kfall): the CAVs' sensor data on
+        % the human drivers goes up with the normal uplink (id 0: no request)
+        if cfg.kfall
+            UP(end+1) = struct('id', 0, 't', t, 't_del', t + ceil(chan.lat / dt - 1e-9) * dt, ...
+                               'meas', measure_near(V, G)); %#ok<AGROW>
+        end
         % turner requests that have arrived (request-confirm protocol)
         rsu.req_in = UP([]);
         if ~isempty(UP)
