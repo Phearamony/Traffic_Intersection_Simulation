@@ -91,7 +91,7 @@ sice/         everything of the conference paper: v1 code, its full results, old
 | V2V_MPC | MPC | V2V, on-board gap check | | |
 | C2 | IDM tracking the target time | **method of [5]**: slot search once per green, 4 s gap, turners one after another | IDM forward sim. | target times |
 | C3 | MPC | **SICE method**: as C2 | GPR | target times |
-| **C4** | **MPC** | **joint slot optimizer every 0.5 s, gap shaping (later / earlier), uncertainty margins, eco approach, green rule, courtesy yield, request-confirm go time (the turner's measurement corrects the RSU prediction)** | **PI-GPR, online + measurement update** | **target times** |
+| **C4** | **MPC** | **joint slot optimizer every 0.5 s, gap shaping (later / earlier), uncertainty margins, eco approach, green rule, courtesy yield, request-confirm go time (the turner's measurement corrects the RSU prediction), kinematic earliest time of CAV turners** | **PI-GPR, online + measurement update** | **target times** |
 | C4_NOUNC | as C4, no uncertainty term in the margins | | | |
 | C4_NOONLINE | as C4, no online learning | | | |
 | C4_SPEED | as C4, speed advice instead of target times | | | |
@@ -101,6 +101,7 @@ sice/         everything of the conference paper: v1 code, its full results, old
 | C4_ONCE | as C4, planned once per green (as [5]) | | | |
 | C4_HOLD | as C4, a turner always waits for its RSU go time (the C4 of 3 Dec and before) | | | |
 | C4_ADVICE | as C4, the go time is advice only: a turner whose own gap check says go leaves at once (also C4_NOHOLD) | | | |
+| C4_TURNEST | as C4, a CAV turner's earliest time from the estimator (it repeats the slow approach the RSU asked for) | | | |
 | C4_NOYIELD | as C4, without courtesy yield | | | |
 | C4_NOECO | as C4, no eco arrival times for CAVs that have to wait anyway | | | |
 | C4_NOGREEN | ablation: C4 without the green rule (the slot optimizer may push an oncoming car past its green end) | | | |
