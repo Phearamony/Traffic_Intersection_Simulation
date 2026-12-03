@@ -32,7 +32,7 @@ DEMANDS  = [0.20, 0.30];    % east-west flow [veh/s, both approaches], constant
                             % 'staged' = the main-study schedule (light/medium/heavy)
 ARRIVE_S = 360;             % arrivals during the first 360 s ...
 KKMAX    = 1600;            % ... then run until every vehicle has left (at most 800 s)
-TAG      = '_confirm';        % added to the folder name (demand_0.20_yield), so older results stay
+TAG      = '_cavwin';        % added to the folder name (demand_0.20_yield), so older results stay
 % ------------------------------------------
 
 root = fileparts(fileparts(mfilename('fullpath')));

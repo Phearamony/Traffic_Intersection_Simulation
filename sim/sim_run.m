@@ -150,7 +150,8 @@ for KK = 1:KKmax
             end
             ci = ci + 1;
             if chan.loss > 0 && chanU(ci) < chan.loss, continue; end
-            rsu = rsu_receive(rsu, V(i), t, chan.lat, G);
+            ea = NaN; if V(i).isCAV, ea = cav_earliest(V(i), G); end   % the CAV's own earliest arrival
+            rsu = rsu_receive(rsu, V(i), t, chan.lat, G, ea);
         end
         rsu = rsu_forget(rsu, V, DONE, t);
         % turner requests that have arrived (request-confirm protocol)

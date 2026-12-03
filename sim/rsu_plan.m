@@ -63,6 +63,23 @@ function [rsu, msgs] = rsu_plan(rsu, W, t, sig, sigT, G, cfg)
 %     a turner, is pushed by the vehicle ahead, or is a CAV within hi, and
 %     every vehicle earlier than lo is a pulled CAV within lo_adv.
 %
+%   Earliest arrival reported by the CAV (cfg.cavwin, C4)
+%     Every CAV sends with its state the earliest arrival it could make if
+%     told to go now (cav_earliest: 1.5 m/s2 up to the speed limit, a turner
+%     then the curve speed to its waiting point). For every turner and every
+%     CAV commanded at the last step the RSU uses that as its earliest time
+%     (sd 0.3 s), not a prediction from a motion that follows the RSU's own
+%     commands. A straight or left CAV is kept to its next green; lane order
+%     still applies. Human drivers and uncommanded CAVs keep the estimator.
+%
+%   Earliest time of a CAV turner (cfg.turnlo = 'kin', step 8, fallback)
+%     A CAV turner follows the RSU's target time, so a prediction from its
+%     current motion only repeats the slow approach the RSU asked for: the
+%     plan would keep it late by itself. Its earliest time is kinematic
+%     instead (up to the speed limit at 1.5 m/s2, then the curve speed to its
+%     waiting point). 'est' (default, [5], SICE, C4_TURNEST) uses the
+%     estimator.
+%
 %   Request-confirm protocol (cfg.gomode = 'confirm', C4)
 %     The RSU predicts (PI-GPR), the turner measures. A turner whose own gap
 %     check says go before its go time waits and sends its measured
@@ -128,6 +145,8 @@ msgs = struct('id', {}, 'vadv', {}, 'tgt', {}, 'spt', {}, 'go', {}, 'pull', {}, 
 C = G.C; L = C.VEH_L; sStop = C.L_APP - C.STOP; h = rsu.h_min;
 apps = 'EW'; z = cfg.unc_z;
 yieldOn = isfield(cfg, 'yield') && cfg.yield;          % courtesy yield (C4_YIELD)
+kinT = isfield(cfg, 'turnlo') && strcmp(cfg.turnlo, 'kin');   % CAV turner: kinematic earliest time
+cavW = isfield(cfg, 'cavwin') && cfg.cavwin;                    % CAVs report their earliest arrival
 ctl = strcmp(cfg.msg, 'time') && strcmp(cfg.ctrl, 'mpc');
 strict = strcmp(cfg.slot, 'strict');
 once = strcmp(cfg.plan, 'once');
@@ -192,8 +211,30 @@ for ai = 1:2
     for q = 1:numel(F.ids)
         if ~isfinite(tp(q)), continue; end
         isT = F.mov(q) == 'R' && ~W.committed(ix(q));
-        lo = tp(q); if isT, lo = tp(q) + (P.s_wait - sStop) / vt; end
-        e = addE(e, F.ids(q), F.mov(q), W.cav(ix(q)), false, F.d(q), F.v(q), W.s(ix(q)), lo, sd(q), isT);
+        lo = tp(q); sq = sd(q);
+        ea = W.early(ix(q));
+        if cavW && W.cav(ix(q)) && isfinite(ea) && (isT || ismember(F.ids(q), rsu.lastCmd))
+            % a CAV that follows the RSU (every turner, and any CAV commanded
+            % last step) is not predicted from its motion: it reports its own
+            % earliest arrival (cav_earliest). A straight or left CAV cannot
+            % pass before its next green.
+            lo = max(ea, 0);
+            if ~isT && ~strcmp(sig.(a), 'green'), lo = max(lo, sigT.(a)(1) - t); end
+            sq = 0.3;
+        elseif isT
+            if kinT && W.cav(ix(q))
+                % a CAV turner moves as the RSU tells it: its prediction would
+                % follow the slow approach the RSU itself asked for (and the plan
+                % would keep it late). Its earliest time is what it could do if
+                % told to go now: up to the speed limit at 1.5 m/s2 to the stop
+                % line, then at the curve speed to its waiting point.
+                lo = travel_time(sStop - W.s(ix(q)), F.v(q), 1.5, C.V_LIM) + (P.s_wait - sStop) / vt;
+                sq = 0.3;
+            else
+                lo = tp(q) + (P.s_wait - sStop) / vt;
+            end
+        end
+        e = addE(e, F.ids(q), F.mov(q), W.cav(ix(q)), false, F.d(q), F.v(q), W.s(ix(q)), lo, sq, isT);
     end
     % measurement update (request-confirm protocol): a turner that had a gap
     % before its go time sent its own measurement z of the oncoming vehicles'
