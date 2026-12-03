@@ -89,9 +89,10 @@ sice/         everything of the conference paper: v1 code, its full results, old
 |---|---|---|---|---|
 | C1 | IDM, human (noise, individual parameters) | none, human gap rule | | |
 | V2V_MPC | MPC | V2V, on-board gap check | | |
+| V2V_YIELD | MPC | as V2V_MPC, plus courtesy yield decided by each oncoming CAV itself over V2V (same limits as C4, no RSU) | | |
 | C2 | IDM tracking the target time | **method of [5]**: slot search once per green, 4 s gap, turners one after another | IDM forward sim. | target times |
 | C3 | MPC | **SICE method**: as C2 | GPR | target times |
-| **C4** | **MPC** | **joint slot optimizer every 0.5 s, gap shaping (later / earlier), uncertainty margins, eco approach, green rule, courtesy yield, request-confirm go time (the turner's measurement corrects the RSU prediction), CAVs report their earliest arrival** | **PI-GPR, online + measurement update** | **target times** |
+| **C4** | **MPC** | **advisory RSU: joint slot optimizer every 0.5 s, gap shaping (later / earlier), uncertainty margins, eco approach, green rule, courtesy yield, first come, first served within a lane, CAVs report their earliest arrival; the go time is advice, the turner's own gap check decides** | **PI-GPR, online** | **target times** |
 | C4_NOUNC | as C4, no uncertainty term in the margins | | | |
 | C4_NOONLINE | as C4, no online learning | | | |
 | C4_SPEED | as C4, speed advice instead of target times | | | |
@@ -100,7 +101,9 @@ sice/         everything of the conference paper: v1 code, its full results, old
 | C4_NOADV | as C4, oncoming CAVs only asked to arrive later, never earlier | | | |
 | C4_ONCE | as C4, planned once per green (as [5]) | | | |
 | C4_HOLD | as C4, a turner always waits for its RSU go time (the C4 of 3 Dec and before) | | | |
-| C4_ADVICE | as C4, the go time is advice only: a turner whose own gap check says go leaves at once (also C4_NOHOLD) | | | |
+| C4_CONFIRM | as C4, request-confirm: a turner whose own check says go asks the RSU, whose answer is a command | | | |
+| C4_KF | as C4, plus a continuous measurement update of the RSU's predictions from the CAVs (Kalman correction) | | | |
+| C4_NOFCFS | as C4, without first come, first served for two turners in one lane | | | |
 | C4_TURNEST | as C4, CAVs predicted by the estimator instead of reporting their earliest arrival (the prediction repeats the slow approach the RSU asked for) | | | |
 | C4_NOYIELD | as C4, without courtesy yield | | | |
 | C4_NOECO | as C4, no eco arrival times for CAVs that have to wait anyway | | | |

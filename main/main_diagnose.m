@@ -27,12 +27,12 @@ clear; close all;
 
 % ---------------- settings ----------------
 SEEDS    = 101:110;
-CONFIGS  = {'V2V_MPC', 'C4_NOKF', 'C4_CONFIRM', 'C4'};   % C4 = advice + CAV sensor data; also 'C4_HOLD', 'C4_NOFCFS', 'C4_NOASK', 'C4_NOYIELD', 'C4_NOECO', 'C4_NOGREEN', 'C4_ORACLE'
+CONFIGS  = {'V2V_MPC', 'V2V_YIELD', 'C4'};   % C4 = advisory RSU (frozen); also 'C4_HOLD', 'C4_CONFIRM', 'C4_KF', 'C4_NOFCFS', 'C4_NOYIELD', 'C4_NOECO', 'C4_NOGREEN', 'C4_ORACLE'
 DEMANDS  = [0.20, 0.30];    % east-west flow [veh/s, both approaches], constant
                             % 'staged' = the main-study schedule (light/medium/heavy)
 ARRIVE_S = 360;             % arrivals during the first 360 s ...
 KKMAX    = 1600;            % ... then run until every vehicle has left (at most 800 s)
-TAG      = '_kf';        % added to the folder name (demand_0.20_yield), so older results stay
+TAG      = '_v2vy';        % added to the folder name (demand_0.20_yield), so older results stay
 % ------------------------------------------
 
 root = fileparts(fileparts(mfilename('fullpath')));
@@ -88,7 +88,7 @@ for s = SEEDS
             R = sim_run(CONFIGS{k}, S, struct('live', false));
             M = metrics_compute(R);
             metrics_write(M, cfg.label, S);
-            ny = 0; if ~isempty(R.est) && isfield(R.est, 'n_yield'), ny = R.est.n_yield; end
+            ny = R.count.yield; if ~isempty(R.est) && isfield(R.est, 'n_yield'), ny = ny + R.est.n_yield; end
             fprintf('[%s] delay %.1f s, RT delay %.1f s, gap wait %.1f s, shaped %d, pulled %d, yields %d\n', ...
                 cfg.label, M.delay_all_s, M.delay_rt_s, M.gap_rt_s, M.n_shaped, M.n_pulled, ny);
             NY(end + 1, :) = [k, ny]; %#ok<AGROW>
