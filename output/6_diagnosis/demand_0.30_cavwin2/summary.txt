@@ -1,0 +1,69 @@
+
+DIAGNOSIS SUMMARY  demand_0.30_cavwin2  (10 seeds, arrivals for 360 s, then run until empty)
+
+A. Metrics (mean over seeds)
+config            delay   RT delay   gap wait   shaped   pulled   yields requests     go %
+V2V_MPC            88.8       97.8       10.9      0.0      0.0      0.0      0.0        0
+C4_hold            84.4       94.5       12.0      3.3      6.8      1.3      0.0        0
+C4_advice          78.7       82.7        9.3      3.9      6.6      1.5      0.0        0
+C4_proposed        84.0       94.2       12.1      3.2      6.9      1.2     73.0        5
+
+B. Finished trips: where the time is lost (mean per vehicle, s)
+config         type        n    delay      gap      red    other   stopGap% delayShare
+V2V_MPC          RT      110    104.5     10.4     38.5     12.6         44       0.13
+V2V_MPC         str      649     88.0      0.0     37.1     13.9          0       0.63
+             right-turners finished 110 of 110; vehicles still inside or waiting at the end: 0 of 997
+C4_hold          RT      110     95.6     11.1     33.9     10.6         53       0.12
+C4_hold         str      649     84.0      0.0     33.9     12.5          0       0.64
+             right-turners finished 110 of 110; vehicles still inside or waiting at the end: 0 of 997
+C4_advice        RT      110     85.3      8.8     29.6      8.5         48       0.12
+C4_advice       str      649     79.9      0.0     33.2     10.5          0       0.65
+             right-turners finished 110 of 110; vehicles still inside or waiting at the end: 0 of 997
+C4_proposed      RT      110     95.5     11.3     33.2     10.6         53       0.12
+C4_proposed     str      649     84.0      0.0     34.4     12.4          0       0.64
+             right-turners finished 110 of 110; vehicles still inside or waiting at the end: 0 of 997
+
+C. C4_hold: the gaps the RSU planner saw (33336 rows)
+  candidate gaps already long enough:            5.6 %
+  too short, but shaping could cover it:         0.2 %
+  too short, shaping cannot cover it:           94.1 %
+  too short: median shortfall 11.9 s, median shaping allowed 0.0 s
+  why the vehicle after a too-short gap cannot be shaped:
+     can be shaped      6.7 %
+     within d_cmd      69.3 %
+     queued (slow)      2.7 %
+     past stop line    21.3 %
+  gap between two oncoming vehicles: needed 12.9 s (median), there 2.7 s (median)
+  parts of the needed gap (mean, s): turner clears 3.6, oncoming leaves 4.3, turner enters -0.9, oncoming enters -0.8, PET 2 x 1.5, uncertainty 2.7 + 4.2
+  turner already moving at its waiting point in 48 % of rows
+  planning events 9070: a usable gap before the last oncoming vehicle 19.3 %, one that shaping could create 0.7 %, neither 80.0 %
+
+C. C4_advice: the gaps the RSU planner saw (31890 rows)
+  candidate gaps already long enough:            5.7 %
+  too short, but shaping could cover it:         0.2 %
+  too short, shaping cannot cover it:           94.1 %
+  too short: median shortfall 12.9 s, median shaping allowed 0.0 s
+  why the vehicle after a too-short gap cannot be shaped:
+     can be shaped      6.4 %
+     within d_cmd      70.7 %
+     queued (slow)      2.8 %
+     past stop line    20.0 %
+  gap between two oncoming vehicles: needed 12.9 s (median), there 2.7 s (median)
+  parts of the needed gap (mean, s): turner clears 3.5, oncoming leaves 4.3, turner enters -0.9, oncoming enters -0.8, PET 2 x 1.5, uncertainty 2.8 + 4.3
+  turner already moving at its waiting point in 53 % of rows
+  planning events 8413: a usable gap before the last oncoming vehicle 20.4 %, one that shaping could create 0.7 %, neither 78.9 %
+
+C. C4_proposed: the gaps the RSU planner saw (33594 rows)
+  candidate gaps already long enough:            5.4 %
+  too short, but shaping could cover it:         0.3 %
+  too short, shaping cannot cover it:           94.3 %
+  too short: median shortfall 11.7 s, median shaping allowed 0.0 s
+  why the vehicle after a too-short gap cannot be shaped:
+     can be shaped      6.5 %
+     within d_cmd      69.2 %
+     queued (slow)      3.0 %
+     past stop line    21.3 %
+  gap between two oncoming vehicles: needed 12.8 s (median), there 2.7 s (median)
+  parts of the needed gap (mean, s): turner clears 3.6, oncoming leaves 4.3, turner enters -0.9, oncoming enters -0.8, PET 2 x 1.5, uncertainty 2.6 + 4.1
+  turner already moving at its waiting point in 47 % of rows
+  planning events 9086: a usable gap before the last oncoming vehicle 18.5 %, one that shaping could create 0.9 %, neither 80.5 %
