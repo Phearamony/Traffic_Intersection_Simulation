@@ -4,9 +4,10 @@ function [stats, pairs] = summarize_ablation(csv_path)
 %   [stats, pairs] = summarize_ablation()     % output/2_main_study/ablation_runs.csv
 %   [stats, pairs] = summarize_ablation(csv_path)
 %
-%   stats : one row per configuration and metric: n seeds, mean, std,
-%           95% CI half-width (t distribution)
-%   pairs : paired comparisons across seeds (same seed = same traffic):
+%   stats : one row per demand point, configuration and metric: n seeds,
+%           mean, std, 95% CI half-width (t distribution)
+%   pairs : paired comparisons across seeds (same seed and point = same traffic),
+%           per demand point:
 %           mean difference, its 95% CI, Wilcoxon signed-rank p-value,
 %           paired t-test p-value
 %
@@ -28,10 +29,15 @@ metrics = {'fuel_rt_mL', 'fuel_str_mL', 'fuel_L100km', 'gap_rt_s', 'rt_completio
            'delay_rt_s', 'delay_str_s', 'delay_all_s', 'n_blocked', 'entry_wait_s', ...
            'jerk_rms', 'stops_per_veh', 'qp_fail_pct'};
 metrics = metrics(ismember(metrics, T.Properties.VariableNames));
+if ~ismember('point', T.Properties.VariableNames), T.point = repmat("", height(T), 1); end
+pts = unique(T.point, 'stable');
+TT = T;
+rows = cell(0, 7); prow = cell(0, 12);
+for ip = 1:numel(pts)
+T = TT(TT.point == pts(ip), :);
 labels  = unique(T.label, 'stable');
 
 % ---------- per-configuration statistics ----------
-rows = cell(0, 6);
 for i = 1:numel(labels)
     Ti = T(T.label == labels(i), :);
     for m = 1:numel(metrics)
@@ -42,17 +48,23 @@ for i = 1:numel(labels)
         mu = mean(x); sd = std(x);
         hw = NaN;
         if n > 1, hw = tinv(0.975, n - 1) * sd / sqrt(n); end
-        rows(end+1, :) = {labels(i), string(metrics{m}), n, mu, sd, hw}; %#ok<AGROW>
+        rows(end+1, :) = {pts(ip), labels(i), string(metrics{m}), n, mu, sd, hw}; %#ok<AGROW>
     end
 end
-stats = cell2table(rows, 'VariableNames', {'label', 'metric', 'n', 'mean', 'std', 'ci95'});
-writetable(stats, fullfile(out_dir, 'ablation_stats.csv'));
 
 % ---------- paired comparisons (B minus A) ----------
 cmp = { 'C1_human',        'C4_proposed';      % proposed vs uncoordinated
         'C2_idm_rsu',      'C4_proposed';      % proposed vs the method of [5]
         'C3_mpc_rsu_gpr',  'C4_proposed';      % proposed vs the SICE method
         'V2V_MPC',         'C4_proposed';      % proposed vs connected, no RSU
+        'V2V_yield',       'C4_proposed';      % RSU-made gaps vs CAVs yielding on their own
+        'V2V_MPC',         'V2V_yield';        % decentralized yield alone
+        'C4_hold',         'C4_proposed';      % RSU commands: turner waits for its go time
+        'C4_confirm',      'C4_proposed';      % RSU commands: answer to a request
+        'C4_noyield',      'C4_proposed';      % courtesy yield
+        'C4_nogreen',      'C4_proposed';      % green rule
+        'C4_nofcfs',       'C4_proposed';      % first come, first served in a lane
+        'C4_noeco',        'C4_proposed';      % eco arrival times
         'C4_no_unc',       'C4_proposed';      % uncertainty margins
         'C4_no_online',    'C4_proposed';      % online learning
         'C4_speed_adv',    'C4_proposed';      % arrival-time vs speed messages
@@ -67,7 +79,6 @@ cmp = { 'C1_human',        'C4_proposed';      % proposed vs uncoordinated
         'C1_human',        'C2_idm_rsu';       % reference scheme vs uncoordinated
         'C1_human',        'C3_mpc_rsu_gpr';   % conference method vs uncoordinated
         'V2V_IDM',         'V2V_MPC' };        % controllers without RSU
-prow = cell(0, 11);
 for c = 1:size(cmp, 1)
     A = T(T.label == cmp{c, 1}, :);
     B = T(T.label == cmp{c, 2}, :);
@@ -87,11 +98,14 @@ for c = 1:size(cmp, 1)
             [~, p_t] = ttest(xa(ok), xb(ok));
         end
         rel = 100 * md / mean(xa(ok));
-        prow(end+1, :) = {string(cmp{c,1}), string(cmp{c,2}), string(metrics{m}), ...
+        prow(end+1, :) = {pts(ip), string(cmp{c,1}), string(cmp{c,2}), string(metrics{m}), ...
                           n, mean(xa(ok)), mean(xb(ok)), md, hw, rel, p_w, p_t}; %#ok<AGROW>
     end
 end
-pairs = cell2table(prow, 'VariableNames', {'A', 'B', 'metric', 'n_pairs', 'mean_A', ...
+end
+stats = cell2table(rows, 'VariableNames', {'point', 'label', 'metric', 'n', 'mean', 'std', 'ci95'});
+writetable(stats, fullfile(out_dir, 'ablation_stats.csv'));
+pairs = cell2table(prow, 'VariableNames', {'point', 'A', 'B', 'metric', 'n_pairs', 'mean_A', ...
     'mean_B', 'mean_diff', 'ci95_diff', 'rel_diff_pct', 'p_wilcoxon', 'p_ttest'});
 writetable(pairs, fullfile(out_dir, 'ablation_pairs.csv'));
 
