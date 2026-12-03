@@ -39,7 +39,7 @@ function cfg = sim_config(name)
 %   gomode  what a turner does when its own gap check says go but its RSU
 %           go time is still ahead:
 %           'hold'    wait for the go time ([5], SICE, C4_HOLD)
-%           'advice'  go at once, the go time is advice only (C4_ADVICE)
+%           'advice'  go at once, the go time is advice only (C4)
 %           'confirm' wait and send its measurements of the oncoming
 %                     vehicles to the RSU, which corrects its prediction
 %                     (measurement update) and replans; the new go time is
@@ -51,7 +51,7 @@ function cfg = sim_config(name)
 %           turner behind it in its lane takes its earliest usable slot (C4)
 %   kfall   1 = continuous measurement update: every step the CAVs send what
 %           their sensors measure of the human drivers around them, and the
-%           RSU corrects its predictions with it before planning (C4)
+%           RSU corrects its predictions with it before planning (C4_KF)
 %   turnlo  earliest time of a CAV turner in the slot optimizer: 'est' from
 %           the estimator ([5], SICE), 'kin' kinematic (C4; the estimate of a
 %           commanded turner repeats the slow approach the RSU asked for)
@@ -83,6 +83,9 @@ switch upper(name)
     case 'V2V_MPC'
         c.coord = 'v2v'; c.ctrl = 'mpc';
         c.label = 'V2V_MPC';         c.fig = 'mpc';
+    case 'V2V_YIELD'                           % no RSU: oncoming CAVs yield on their own (v2v_yield)
+        c.coord = 'v2v'; c.ctrl = 'mpc'; c.msg = 'time'; c.yield = 1;
+        c.label = 'V2V_yield';       c.fig = 'mpc_yield';
     case 'C2'                                  % [5]
         c = setf(c, ref); c.est = 'idm';
         c.label = 'C2_idm_rsu';      c.fig = 'idm_rsu';
@@ -99,14 +102,14 @@ switch upper(name)
         c.coord = 'rsu'; c.ctrl = 'mpc'; c.est = 'pigpr'; c.spat = 1;
         c.msg = 'time'; c.unc_z = 1.645; c.online = 1; c.adv = 1; c.eco = 1;
         c.green = 1; c.yield = 1; c.gomode = 'advice'; c.turnlo = 'kin'; c.cavwin = 1;
-        c.fcfs = 1; c.kfall = 1;
+        c.fcfs = 1;
         c.label = 'C4_proposed';     c.fig = 'proposed';
     case 'C4_HOLD'                             % ablation: turner always waits for its go time
         c = sim_config('C4'); c.gomode = 'hold';
         c.label = 'C4_hold';         c.fig = 'proposed_hold';
-    case {'C4_NOKF', 'C4_ADVICE', 'C4_NOHOLD'} % ablation: no CAV sensor data (step 11 C4_ADVICE)
-        c = sim_config('C4'); c.kfall = 0;
-        c.label = 'C4_nokf';         c.fig = 'proposed_nokf';
+    case 'C4_KF'                               % ablation: + continuous measurement update (step 12)
+        c = sim_config('C4'); c.kfall = 1;
+        c.label = 'C4_kf';           c.fig = 'proposed_kf';
     case 'C4_CONFIRM'                          % ablation: request-confirm, the RSU's answer is a command
         c = sim_config('C4'); c.gomode = 'confirm'; c.askahead = 1;
         c.label = 'C4_confirm';      c.fig = 'proposed_confirm';

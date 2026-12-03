@@ -55,7 +55,7 @@ HG = zeros(0, 3);          % [turner id, seconds held by its go time with a gap,
 UP = struct('id', {}, 't', {}, 't_del', {}, 'meas', {});   % turner requests on their way to the RSU
 RQ = zeros(0, 2);          % [turner id, time of its first request] while it waits for an answer
 count = struct('guard', 0, 'stopguard', 0, 'qp', 0, 'qpfail', 0, 'blocked', 0, ...
-               'msg_sent', 0, 'msg_lost', 0, 'guard_log', zeros(0, 4), 'req', 0);
+               'msg_sent', 0, 'msg_lost', 0, 'guard_log', zeros(0, 4), 'req', 0, 'yield', 0);
 
 % one straight vehicle per approach at t = 0 (as in the earlier scripts)
 for a = 1:numel(apps)
@@ -194,6 +194,10 @@ for KK = 1:KKmax
 
     % ---- 6. decisions and stop points ----
     for i = 1:n, V(i).t_now = t; end
+    % courtesy yield decided by the oncoming CAVs themselves (V2V_YIELD, no RSU)
+    if strcmp(cfg.coord, 'v2v') && cfg.yield
+        [V, ny] = v2v_yield(V, G, sig, sigT, t); count.yield = count.yield + ny;
+    end
     sStop = inf(1, n);
     for i = 1:n
         P = G.P(V(i).p);
