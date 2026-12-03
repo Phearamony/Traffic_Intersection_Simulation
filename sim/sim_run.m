@@ -53,6 +53,7 @@ Q = struct('E', V, 'W', V);                % entry queues
 nextId = struct('E', 3000, 'W', 4000);
 HG = zeros(0, 3);          % [turner id, seconds held by its go time with a gap, first time]
 UP = struct('id', {}, 't', {}, 't_del', {}, 'meas', {});   % turner requests on their way to the RSU
+RQ = zeros(0, 2);          % [turner id, time of its first request] while it waits for an answer
 count = struct('guard', 0, 'stopguard', 0, 'qp', 0, 'qpfail', 0, 'blocked', 0, ...
                'msg_sent', 0, 'msg_lost', 0, 'guard_log', zeros(0, 4), 'req', 0);
 
@@ -73,6 +74,7 @@ if strcmp(cfg.coord, 'rsu') || opts.est_eval || opts.collect
     rsu = rsu_init(cfg, G, S, opts);
 end
 chan = struct('lat', max(S.lat, 0), 'loss', min(max(S.loss, 0), 1), 'sense', S.sense);
+tAns = 2 * ceil(chan.lat / dt - 1e-9) * dt + 0.5;   % up, plan step, down: when the answer is there
 down = struct('id', {}, 'm', {}, 't_del', {});   % messages in transit
 
 LOG = zeros(KKmax * 80, 7); nlog = 0;
@@ -227,6 +229,7 @@ for KK = 1:KKmax
                     if isempty(hg), HG(end+1, :) = [V(i).id, 0, t]; hg = size(HG, 1); end %#ok<AGROW>
                     HG(hg, 2) = HG(hg, 2) + dt;
                     if strcmp(cfg.gomode, 'confirm')
+                        if ~any(RQ(:, 1) == V(i).id), RQ(end+1, :) = [V(i).id, t]; end %#ok<AGROW>
                         UP(end+1) = struct('id', V(i).id, 't', t, ...
                             't_del', t + ceil(chan.lat / dt - 1e-9) * dt, ...
                             'meas', measure_oncoming(i, V, G)); %#ok<AGROW>
@@ -246,12 +249,27 @@ for KK = 1:KKmax
                 fprintf('t %6.1f turner %d d_wait %6.1f v %4.1f own %d go-t %6.2f -> %d\n', ...
                         t, V(i).id, P.s_wait - V(i).s, V(i).v, okOwn, gt, ok);
             end
+            % ask ahead (cfg.askahead): a turner that has asked keeps rolling
+            % toward its waiting point until the answer can be there, as long
+            % as it could still stop at its waiting point after that (2 m/s2);
+            % it brakes only if the answer is "wait"
+            rq = find(RQ(:, 1) == V(i).id, 1);
+            rollOn = false;
+            if ~isempty(rq)
+                if ok || ~okOwn || V(i).committed
+                    RQ(rq, :) = [];                 % answered "go", or no gap any more
+                elseif cfg.askahead
+                    tl = RQ(rq, 2) + tAns - t;      % time until the answer is there
+                    dw = P.s_wait - V(i).s;
+                    rollOn = tl > 0 && dw >= V(i).v * tl + V(i).v^2 / (2 * 2.0);
+                end
+            end
             V(i).go = ok;
             if ok && V(i).s >= P.s_wait - 0.3, V(i).committed = true; end
             if ~V(i).committed && V(i).s > P.s_wait + 0.05
                 V(i).committed = true;             % could not stop in time
             end
-            if ~V(i).committed && ~ok
+            if ~V(i).committed && ~ok && ~rollOn
                 sStop(i) = min(sStop(i), P.s_wait);
             end
         end

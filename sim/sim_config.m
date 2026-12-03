@@ -44,6 +44,11 @@ function cfg = sim_config(name)
 %                     vehicles to the RSU, which corrects its prediction
 %                     (measurement update) and replans; the new go time is
 %                     a command (C4, request-confirm protocol)
+%   askahead 1 = a turner that has sent a request keeps rolling toward its
+%           waiting point until the answer can be there, if it could still
+%           stop there after that; it brakes only on "wait" (C4)
+%   fcfs    1 = first come, first served within a lane: a turner with another
+%           turner behind it in its lane takes its earliest usable slot (C4)
 %   turnlo  earliest time of a CAV turner in the slot optimizer: 'est' from
 %           the estimator ([5], SICE), 'kin' kinematic (C4; the estimate of a
 %           commanded turner repeats the slow approach the RSU asked for)
@@ -64,7 +69,7 @@ function cfg = sim_config(name)
 
 c = struct('ctrl', 'idm', 'coord', 'none', 'est', 'idm', 'msg', 'speed', ...
            'unc_z', 0, 'online', 0, 'spat', 0, 'slot', 'opt', 'plan', 'rolling', ...
-           'margin', 'geom', 'adv', 0, 'eco', 0, 'oracle', 0, 'green', 0, 'yield', 0, 'gomode', 'hold', 'turnlo', 'est', 'cavwin', 0, 'label', '', 'fig', '', 'name', name);
+           'margin', 'geom', 'adv', 0, 'eco', 0, 'oracle', 0, 'green', 0, 'yield', 0, 'gomode', 'hold', 'turnlo', 'est', 'cavwin', 0, 'askahead', 0, 'fcfs', 0, 'label', '', 'fig', '', 'name', name);
 ref = {'coord', 'rsu'; 'spat', 1; 'msg', 'time'; 'slot', 'seq'; 'plan', 'once'; ...
        'margin', 'fixed'; 'eco', 1};
 switch upper(name)
@@ -91,6 +96,7 @@ switch upper(name)
         c.coord = 'rsu'; c.ctrl = 'mpc'; c.est = 'pigpr'; c.spat = 1;
         c.msg = 'time'; c.unc_z = 1.645; c.online = 1; c.adv = 1; c.eco = 1;
         c.green = 1; c.yield = 1; c.gomode = 'confirm'; c.turnlo = 'kin'; c.cavwin = 1;
+        c.askahead = 1; c.fcfs = 1;
         c.label = 'C4_proposed';     c.fig = 'proposed';
     case 'C4_HOLD'                             % ablation: turner always waits for its go time
         c = sim_config('C4'); c.gomode = 'hold';
@@ -98,6 +104,12 @@ switch upper(name)
     case {'C4_ADVICE', 'C4_NOHOLD'}            % ablation: go time as advice only
         c = sim_config('C4'); c.gomode = 'advice';
         c.label = 'C4_advice';       c.fig = 'proposed_advice';
+    case 'C4_NOFCFS'                           % ablation: joint slot search also within a lane
+        c = sim_config('C4'); c.fcfs = 0;
+        c.label = 'C4_nofcfs';       c.fig = 'proposed_nofcfs';
+    case 'C4_NOASK'                            % ablation: turner brakes at once while it waits for the answer
+        c = sim_config('C4'); c.askahead = 0;
+        c.label = 'C4_noask';        c.fig = 'proposed_noask';
     case 'C4_TURNEST'                          % ablation: CAVs predicted by the estimator (step 7 C4)
         c = sim_config('C4'); c.turnlo = 'est'; c.cavwin = 0;
         c.label = 'C4_turnest';      c.fig = 'proposed_turnest';

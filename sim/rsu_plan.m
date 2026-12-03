@@ -401,6 +401,17 @@ for k = 1:nT
     if isempty(S{k}), S{k} = numel(T(k).cidx) + 1; end
 end
 nat_k = arrayfun(@(x) Ln{x.ai}.nat(x.i), T);
+% first come, first served within a lane (cfg.fcfs): a turner with another
+% turner behind it in its own lane takes its earliest usable slot; the
+% turner behind may not push it into a later slot. Without a consistent
+% plan under this rule, the plain search below is used.
+Sfull = S; fcfsOn = isfield(cfg, 'fcfs') && cfg.fcfs;
+if fcfsOn
+    for k = 1:nT
+        if any([T.ai] == T(k).ai & [T.i] > T(k).i), S{k} = S{k}(1); end
+    end
+end
+for pass = 1:2
 best = [];
 switch cfg.slot
     case {'opt', 'strict'}
@@ -426,6 +437,9 @@ switch cfg.slot
         sl = seqSlots(Ln, T, S, nat_k, h, adv, rsu.w_adv);
         [ok, R] = evalBest(Ln, T, sl, h, adv, rsu.w_adv);
         if ok, best = R; best.sl = sl; end
+end
+if ~isempty(best) || ~fcfsOn || isequal(S, Sfull), break; end
+S = Sfull; clear S0;                              % no plan under the rule: plain search
 end
 Slog = S; if exist('S0', 'var'), Slog = S0; end
 rsu = planLog(rsu, t, Ln, T, Slog, best);         % diagnosis log (no effect on the plan)
