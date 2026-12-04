@@ -6,14 +6,14 @@
 % the trajectory, acceleration and fuel figures (no rows are added), with the
 % main-study settings (arrivals for 360 s, then until empty). Figures go to
 % output/3_figures/ (per-run figures in demand_<point>/) and
-% output/5_stress_tests/. About 20 to 40 min for 19 configurations x 2 points.
+% output/5_stress_tests/. About 15 to 30 min for 14 configurations x 2 points.
 
 clear; close all;
 
 % ---------------- settings ----------------
 SEED    = [];       % [] = representative seed per demand (C4 delay closest to the median)
 KKMAX   = 1600;     % at most 800 s; runs stop when every vehicle has left
-CONFIGS = {};       % {} = all 19 study configurations; e.g. {'V2V_MPC', 'C4'}
+CONFIGS = {};       % {} = baselines, C4, command and core variants, C4_FULL (14); e.g. {'V2V_MPC', 'C4'}
 SUMMARY_ONLY = false;   % true = only the multi-seed summary figures (seconds)
 SWEEPS = true;      % also redraw the stress-test figures
 % ------------------------------------------

@@ -61,17 +61,18 @@ cmp = { 'C1_human',        'C4_proposed';      % proposed vs uncoordinated
         'V2V_MPC',         'V2V_yield';        % decentralized yield alone
         'C4_hold',         'C4_proposed';      % RSU commands: turner waits for its go time
         'C4_confirm',      'C4_proposed';      % RSU commands: answer to a request
-        'C4_noyield',      'C4_proposed';      % courtesy yield
-        'C4_nogreen',      'C4_proposed';      % green rule
-        'C4_nofcfs',       'C4_proposed';      % first come, first served in a lane
-        'C4_noeco',        'C4_proposed';      % eco arrival times
-        'C4_no_unc',       'C4_proposed';      % uncertainty margins
-        'C4_no_online',    'C4_proposed';      % online learning
         'C4_speed_adv',    'C4_proposed';      % arrival-time vs speed messages
-        'C4_strict',       'C4_proposed';      % gap shaping vs existing gaps only
-        'C4_seq',          'C4_proposed';      % joint vs successive slot search ([5])
-        'C4_no_adv',       'C4_proposed';      % pulling forward
         'C4_once',         'C4_proposed';      % planning every step vs once per green
+        'C4_strict',       'C4_proposed';      % gap shaping vs existing gaps only
+        'C4_no_unc',       'C4_proposed';      % uncertainty margins
+        'C4_seq',          'C4_proposed';      % joint vs successive slot search ([5])
+        'C4_full',         'C4_proposed';      % all extras vs none
+        'C4_no_online',    'C4_full';          % extras, each removed from C4_FULL
+        'C4_no_adv',       'C4_full';
+        'C4_noeco',        'C4_full';
+        'C4_nogreen',      'C4_full';
+        'C4_noyield',      'C4_full';
+        'C4_nofcfs',       'C4_full';
         'C2_idm_rsu',      'C3I_mpc_rsu';      % controller effect, IDM estimator
         'C2G_idm_rsu_gpr', 'C3_mpc_rsu_gpr';   % controller effect, GPR estimator
         'C2_idm_rsu',      'C2G_idm_rsu_gpr';  % estimator effect, IDM control
