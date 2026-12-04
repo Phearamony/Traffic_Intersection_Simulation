@@ -92,7 +92,8 @@ sice/         everything of the conference paper: v1 code, its full results, old
 | V2V_YIELD | MPC | as V2V_MPC, plus courtesy yield decided by each oncoming CAV itself over V2V (same limits as C4, no RSU) | | |
 | C2 | IDM tracking the target time | **method of [5]**: slot search once per green, 4 s gap, turners one after another | IDM forward sim. | target times |
 | C3 | MPC | **SICE method**: as C2 | GPR | target times |
-| **C4** | **MPC** | **advisory RSU: joint slot optimizer every 0.5 s, gap shaping (later / earlier), uncertainty margins, eco approach, green rule, courtesy yield, first come, first served within a lane, CAVs report their earliest arrival; the go time is advice, the turner's own gap check decides** | **PI-GPR, online** | **target times** |
+| **C4** | **MPC** | **advisory RSU: arrival-time messages, joint slot optimizer every 0.5 s, gap shaping (later / earlier), uncertainty margins, CAVs report their earliest arrival; the go time is advice, the turner's own gap check decides** | **PI-GPR (trained offline)** | **target times** |
+| C4_FULL | MPC | C4 plus online learning, pull forward, eco arrival, green rule, courtesy yield, FCFS within a lane (the C4 of the first main study; no measurable gain) | PI-GPR, online | target times |
 | C4_NOUNC | as C4, no uncertainty term in the margins | | | |
 | C4_NOONLINE | as C4, no online learning | | | |
 | C4_SPEED | as C4, speed advice instead of target times | | | |
@@ -144,7 +145,8 @@ Then open a script in `main/`, change the settings block at the top if you want,
 | `main_all.m` | Everything for the paper: training, main study (12 configurations x 20 seeds), figures, scenarios, stress tests | about a day; switch parts off in its settings |
 | `main_compare.m` | Two configurations on one seed: which vehicles lose time and where, turners held by their go time, the worst time window, then both as animation -> `output/7_compare/` | 5-10 min |
 | `main_diagnose.m` | Diagnosis: V2V_MPC, C4 and C4_ORACLE on 10 seeds per demand level (arrivals for 360 s, then run until empty) with the RSU planner log -> `output/6_diagnosis/demand_<d>/` | 1-2 h per demand |
-| `main_figures.m` | Redraw the figures from results that already exist | 10-20 min |
+| `main_final.m` | Rerun the C4 family with the final, simplified C4 (keeps the baseline and extras rows) | about 5 h |
+| `main_figures.m` | Redraw the figures from results that already exist | 15-30 min |
 
 After `git pull`, start with `main_train.m`, look at one run with `main_animation.m`, then start
 `main_all.m` (with `DO_TRAIN = false` if you have just trained).

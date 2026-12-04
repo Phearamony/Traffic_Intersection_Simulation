@@ -98,12 +98,20 @@ switch upper(name)
     case 'C3'                                  % SICE
         c = setf(c, ref); c.ctrl = 'mpc'; c.est = 'gpr';
         c.label = 'C3_mpc_rsu_gpr';  c.fig = 'mpc_rsu_gpr';
-    case 'C4'                                  % proposed
+    case 'C4'                                  % proposed (final, 4 Dec 2026)
+        % advisory RSU: arrival-time messages, joint slot plan every 0.5 s,
+        % gap shaping, uncertainty margins (PI-GPR, trained offline); the
+        % turner's own gap check decides. The extras of C4_FULL had no
+        % measurable effect in the main study (eco arrival cost delay).
         c.coord = 'rsu'; c.ctrl = 'mpc'; c.est = 'pigpr'; c.spat = 1;
-        c.msg = 'time'; c.unc_z = 1.645; c.online = 1; c.adv = 1; c.eco = 1;
-        c.green = 1; c.yield = 1; c.gomode = 'advice'; c.turnlo = 'kin'; c.cavwin = 1;
-        c.fcfs = 1;
+        c.msg = 'time'; c.unc_z = 1.645; c.online = 0; c.adv = 0; c.eco = 0;
+        c.green = 0; c.yield = 0; c.gomode = 'advice'; c.turnlo = 'kin'; c.cavwin = 1;
+        c.fcfs = 0;
         c.label = 'C4_proposed';     c.fig = 'proposed';
+    case 'C4_FULL'                             % C4 + every extra (the C4 of the first main study)
+        c = sim_config('C4');
+        c.online = 1; c.adv = 1; c.eco = 1; c.green = 1; c.yield = 1; c.fcfs = 1;
+        c.label = 'C4_full';         c.fig = 'proposed_full';
     case 'C4_HOLD'                             % ablation: turner always waits for its go time
         c = sim_config('C4'); c.gomode = 'hold';
         c.label = 'C4_hold';         c.fig = 'proposed_hold';
@@ -113,8 +121,8 @@ switch upper(name)
     case 'C4_CONFIRM'                          % ablation: request-confirm, the RSU's answer is a command
         c = sim_config('C4'); c.gomode = 'confirm'; c.askahead = 1;
         c.label = 'C4_confirm';      c.fig = 'proposed_confirm';
-    case 'C4_NOFCFS'                           % ablation: joint slot search also within a lane
-        c = sim_config('C4'); c.fcfs = 0;
+    case 'C4_NOFCFS'                           % C4_FULL without FCFS within a lane
+        c = sim_config('C4_FULL'); c.fcfs = 0;
         c.label = 'C4_nofcfs';       c.fig = 'proposed_nofcfs';
     case 'C4_NOASK'                            % ablation: turner brakes at once while it waits for the answer
         c = sim_config('C4_CONFIRM'); c.askahead = 0;
@@ -122,22 +130,23 @@ switch upper(name)
     case 'C4_TURNEST'                          % ablation: CAVs predicted by the estimator (step 7 C4)
         c = sim_config('C4'); c.turnlo = 'est'; c.cavwin = 0;
         c.label = 'C4_turnest';      c.fig = 'proposed_turnest';
-    case 'C4_NOYIELD'                          % ablation: without courtesy yield
-        c = sim_config('C4'); c.yield = 0;
+    case 'C4_NOYIELD'                          % C4_FULL without courtesy yield
+        c = sim_config('C4_FULL'); c.yield = 0;
         c.label = 'C4_noyield';      c.fig = 'proposed_noyield';
-    case 'C4_NOECO'                            % ablation: no eco arrival times
-        c = sim_config('C4'); c.eco = 0;
+    case 'C4_NOECO'                            % C4_FULL without eco arrival times
+        c = sim_config('C4_FULL'); c.eco = 0;
         c.label = 'C4_noeco';        c.fig = 'proposed_noeco';
-    case 'C4_YIELD'                            % kept for older scripts: C4 has the yield now
-        c = sim_config('C4');
-    case 'C4_NOGREEN'                          % ablation: without the green rule
-        c = sim_config('C4'); c.green = 0;
+    case 'C4_YIELD'                            % kept for older scripts
+        c = sim_config('C4'); c.yield = 1;
+        c.label = 'C4_yield';        c.fig = 'proposed_yield';
+    case 'C4_NOGREEN'                          % C4_FULL without the green rule
+        c = sim_config('C4_FULL'); c.green = 0;
         c.label = 'C4_nogreen';      c.fig = 'proposed_nogreen';
     case 'C4_NOUNC'
         c = sim_config('C4'); c.unc_z = 0;
         c.label = 'C4_no_unc';       c.fig = 'proposed_no_unc';
-    case 'C4_NOONLINE'
-        c = sim_config('C4'); c.online = 0;
+    case 'C4_NOONLINE'                         % C4_FULL without online learning
+        c = sim_config('C4_FULL'); c.online = 0;
         c.label = 'C4_no_online';    c.fig = 'proposed_no_online';
     case 'C4_SPEED'
         c = sim_config('C4'); c.msg = 'speed';
@@ -148,8 +157,8 @@ switch upper(name)
     case 'C4_SEQ'
         c = sim_config('C4'); c.slot = 'seq';
         c.label = 'C4_seq';          c.fig = 'proposed_seq';
-    case 'C4_NOADV'
-        c = sim_config('C4'); c.adv = 0;
+    case 'C4_NOADV'                            % C4_FULL without pulling forward
+        c = sim_config('C4_FULL'); c.adv = 0;
         c.label = 'C4_no_adv';       c.fig = 'proposed_no_adv';
     case 'C4_ONCE'
         c = sim_config('C4'); c.plan = 'once';

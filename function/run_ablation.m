@@ -1,4 +1,4 @@
-function run_ablation(seeds, kkmax, with_estimator, cfgs, points, arrive)
+function run_ablation(seeds, kkmax, with_estimator, cfgs, points, arrive, redo)
 %RUN_ABLATION  Multi-seed ablation of every configuration.
 %
 %   run_ablation                       % default study (below)
@@ -6,6 +6,8 @@ function run_ablation(seeds, kkmax, with_estimator, cfgs, points, arrive)
 %   run_ablation(101:130, 1600, true)  % also the estimator comparison per seed
 %   run_ablation(101:105, [], false, {'V2V_MPC', 'C4'})   % only some configurations
 %   run_ablation(101:105, [], false, [], {0.20, 'staged'}) % other demand points
+%   run_ablation([], [], false, [], [], [], {'C4', 'C4_HOLD'})  % redo these: their
+%                                      % old rows are deleted first, the rest is kept
 %
 %   Default study: seeds 101:130; demand points 0.20 and 0.30 veh/s (constant,
 %   east-west axis); arrivals for 360 s (arrive), then the run goes on until
@@ -16,13 +18,17 @@ function run_ablation(seeds, kkmax, with_estimator, cfgs, points, arrive)
 %     baselines   C1 human drivers | V2V_MPC (CAVs, no RSU) | V2V_YIELD
 %                 (CAVs yield to turners on their own, no RSU) | C2 the
 %                 method of [5] | C3 the SICE method
-%     proposed    C4: advisory RSU (slot plan, shaping, courtesy yield, pull
-%                 forward, green rule, FCFS within a lane; the turner's own
-%                 gap check decides)
+%     proposed    C4: advisory RSU (arrival-time messages, joint slot plan
+%                 every 0.5 s, gap shaping, uncertainty margins; the turner's
+%                 own gap check decides)
 %     RSU command C4_HOLD (turner waits for its go time), C4_CONFIRM (the
 %                 RSU's answer to a turner's request is a command)
-%     ablations   C4_NOYIELD, C4_NOGREEN, C4_NOFCFS, C4_NOECO, C4_NOUNC,
-%                 C4_NOONLINE, C4_SPEED, C4_STRICT, C4_SEQ, C4_NOADV, C4_ONCE
+%     core parts  C4_SPEED, C4_ONCE, C4_STRICT, C4_NOUNC, C4_SEQ (C4 with one
+%                 part removed or replaced)
+%     extras      C4_FULL (C4 + online learning, pull forward, eco arrival,
+%                 green rule, courtesy yield, FCFS: the C4 of the first study),
+%                 and C4_FULL without one extra: C4_NOONLINE, C4_NOADV,
+%                 C4_NOECO, C4_NOGREEN, C4_NOYIELD, C4_NOFCFS
 %   Also available: V2V_IDM, C2G, C3I (the factorial of the SICE paper), C4_KF.
 %   All share the traffic of each seed and demand point. Output in
 %   output/2_main_study/:
@@ -40,9 +46,10 @@ if nargin < 2 || isempty(kkmax), kkmax = 1600; end
 if nargin < 3 || isempty(with_estimator), with_estimator = false; end
 if nargin < 4 || isempty(cfgs)
     cfgs = {'C1', 'V2V_MPC', 'V2V_YIELD', 'C2', 'C3', 'C4', 'C4_HOLD', 'C4_CONFIRM', ...
-            'C4_NOYIELD', 'C4_NOGREEN', 'C4_NOFCFS', 'C4_NOECO', 'C4_NOUNC', 'C4_NOONLINE', ...
-            'C4_SPEED', 'C4_STRICT', 'C4_SEQ', 'C4_NOADV', 'C4_ONCE'};
+            'C4_SPEED', 'C4_ONCE', 'C4_STRICT', 'C4_NOUNC', 'C4_SEQ', ...
+            'C4_FULL', 'C4_NOONLINE', 'C4_NOADV', 'C4_NOECO', 'C4_NOGREEN', 'C4_NOYIELD', 'C4_NOFCFS'};
 end
+if nargin < 7, redo = {}; end
 if nargin < 5 || isempty(points), points = {0.20, 0.30}; end
 if nargin < 6 || isempty(arrive), arrive = 360; end
 if ~iscell(points), points = num2cell(points); end
@@ -65,6 +72,14 @@ setenv('ABL_TARR_END', num2str(arrive));
 
 done = containers.Map();                          % finished (point, seed, label): skip
 csv = fullfile(out, 'ablation_runs.csv');
+if ~isempty(redo) && exist(csv, 'file')           % delete the old rows of the configs to redo
+    labs = cellfun(@config_map, redo, 'UniformOutput', false);
+    T0 = read_runs(csv);
+    drop = ismember(cellstr(T0.label), labs);
+    copyfile(csv, fullfile(out, ['ablation_runs_before_redo_' datestr(now, 'yyyymmdd_HHMM') '.csv']));
+    writetable(T0(~drop, :), csv);
+    fprintf('run_ablation: removed %d old rows of %s (backup kept)\n', sum(drop), strjoin(labs, ', '));
+end
 if exist(csv, 'file')
     T0 = read_runs(csv);
     for r = 1:height(T0), done(char(strcat(T0.point(r), '|', string(T0.seed(r)), '|', T0.label(r)))) = true; end

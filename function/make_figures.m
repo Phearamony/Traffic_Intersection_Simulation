@@ -30,8 +30,7 @@ if nargin < 1, seed = []; end
 if nargin < 2 || isempty(kkmax), kkmax = 1600; end
 if nargin < 3 || isempty(cfgs)
     cfgs = {'C1', 'V2V_MPC', 'V2V_YIELD', 'C2', 'C3', 'C4', 'C4_HOLD', 'C4_CONFIRM', ...
-            'C4_NOYIELD', 'C4_NOGREEN', 'C4_NOFCFS', 'C4_NOECO', 'C4_NOUNC', 'C4_NOONLINE', ...
-            'C4_SPEED', 'C4_STRICT', 'C4_SEQ', 'C4_NOADV', 'C4_ONCE'};
+            'C4_SPEED', 'C4_ONCE', 'C4_STRICT', 'C4_NOUNC', 'C4_SEQ', 'C4_FULL'};
 end
 if nargin < 4 || isempty(points), points = {0.20, 0.30}; end
 if nargin < 5 || isempty(arrive), arrive = 360; end

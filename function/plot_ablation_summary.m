@@ -49,17 +49,17 @@ rng(0);   % fixed jitter, so the figure is the same every time it is made
 grp = { {'C1_human', 'V2V_IDM', 'V2V_MPC', 'V2V_yield', 'C2_idm_rsu', 'C2G_idm_rsu_gpr', ...
          'C3I_mpc_rsu', 'C3_mpc_rsu_gpr'}, ...
         {'C4_hold', 'C4_confirm'}, ...
-        {'C4_speed_adv', 'C4_once', 'C4_strict', 'C4_no_unc', 'C4_no_online', 'C4_noyield', ...
-         'C4_noeco', 'C4_nogreen', 'C4_nofcfs', 'C4_seq', 'C4_no_adv', 'C4_kf'}, ...
+        {'C4_speed_adv', 'C4_once', 'C4_strict', 'C4_no_unc', 'C4_seq', 'C4_kf'}, ...
+        {'C4_full', 'C4_no_online', 'C4_no_adv', 'C4_noeco', 'C4_nogreen', 'C4_noyield', 'C4_nofcfs'}, ...
         {'C4_proposed'} };
 nmap = containers.Map( ...
     {'C1_human', 'V2V_IDM', 'V2V_MPC', 'V2V_yield', 'C2_idm_rsu', 'C2G_idm_rsu_gpr', 'C3I_mpc_rsu', ...
      'C3_mpc_rsu_gpr', 'C4_hold', 'C4_confirm', 'C4_speed_adv', 'C4_once', 'C4_strict', 'C4_no_unc', ...
      'C4_no_online', 'C4_noyield', 'C4_noeco', 'C4_nogreen', 'C4_nofcfs', 'C4_seq', 'C4_no_adv', ...
-     'C4_kf', 'C4_proposed'}, ...
+     'C4_kf', 'C4_full', 'C4_proposed'}, ...
     {'C1 human', 'V2V-IDM', 'V2V-MPC', 'V2V-yield', 'C2 [5]', 'C2G', 'C3I', 'C3 SICE', ...
      'C4-hold', 'C4-confirm', '-arrival time', '-replanning', '-shaping', '-uncertainty', ...
-     '-online', '-yield', '-eco', '-green rule', '-FCFS', '-joint', '-pull fwd', '+Kalman', 'C4'});
+     'full -online', 'full -yield', 'full -eco', 'full -green', 'full -FCFS', '-joint', 'full -pull', '+Kalman', 'C4 full', 'C4'});
 have = cellstr(unique(T.label));
 cfg = {}; xpos = []; x = 0; bounds = [];
 for g = 1:numel(grp)
@@ -109,7 +109,7 @@ for m = 1:numel(mets)
     ylabel(ax, labels{m}, 'FontSize', fs);
 end
 title(tl, sprintf(['Demand %s veh/s: mean with 95%% CI over %d seeds (gray: one dot per seed). ' ...
-      'Groups: baselines | RSU commands | C4 without one part | C4'], tag, n_seeds), 'FontSize', fs + 1);
+      'Groups: baselines | RSU commands | C4 core parts | extras (C4 full) | C4'], tag, n_seeds), 'FontSize', fs + 1);
 exportgraphics(f1, fullfile(out_dir, sprintf('ablation_summary_%s.png', tag)), 'Resolution', 300);
 close(f1);
 
@@ -125,13 +125,14 @@ cmp = { 'C1_human',        'C4_proposed',  'C4 vs human drivers (C1)';
         'C4_once',         'C4_proposed',  'Replanning every 0.5 s';
         'C4_strict',       'C4_proposed',  'Gap shaping';
         'C4_no_unc',       'C4_proposed',  'Uncertainty margins';
-        'C4_no_online',    'C4_proposed',  'Online learning';
-        'C4_noyield',      'C4_proposed',  'Courtesy yield';
-        'C4_noeco',        'C4_proposed',  'Eco arrival';
-        'C4_nogreen',      'C4_proposed',  'Green rule';
-        'C4_nofcfs',       'C4_proposed',  'FCFS in a lane';
         'C4_seq',          'C4_proposed',  'Joint vs successive slots';
-        'C4_no_adv',       'C4_proposed',  'Pulling forward' };
+        'C4_full',         'C4_proposed',  'C4 vs C4 with all extras';
+        'C4_no_online',    'C4_full',      'Extra: online learning';
+        'C4_no_adv',       'C4_full',      'Extra: pulling forward';
+        'C4_noeco',        'C4_full',      'Extra: eco arrival';
+        'C4_nogreen',      'C4_full',      'Extra: green rule';
+        'C4_noyield',      'C4_full',      'Extra: courtesy yield';
+        'C4_nofcfs',       'C4_full',      'Extra: FCFS in a lane' };
 cmp = cmp(ismember(cmp(:,1), have) & ismember(cmp(:,2), have), :);
 pm  = {'delay_all_s', 'delay_rt_s', 'fuel_L100km'};
 pl  = {'\Delta delay, all vehicles [s]', '\Delta delay, right-turners [s]', '\Delta fuel [L/100 km]'};
@@ -156,13 +157,13 @@ for m = 1:numel(pm)
                  'MarkerSize', 5, 'LineWidth', 1.5, 'CapSize', 6);
     end
     xline(ax, 0, '--', 'Color', [0.4 0.4 0.4]);
-    for yb = nC + 1 - [5.5 7.5], yline(ax, yb, '-', 'Color', [0.55 0.55 0.55]); end
+    for yb = nC + 1 - [5.5 7.5 12.5 13.5], yline(ax, yb, '-', 'Color', [0.55 0.55 0.55]); end
     ylim(ax, [0.4, nC + 0.6]);
     set(ax, 'YTick', 1:nC, 'FontSize', fs);
     if m == 1, set(ax, 'YTickLabel', flip(cmp(:,3))); else, set(ax, 'YTickLabel', []); end
     xlabel(ax, pl{m}, 'FontSize', fs);
 end
-title(tl2, sprintf(['Demand %s veh/s, paired differences C4 minus other over %d seeds: dot per seed, ' ...
+title(tl2, sprintf(['Demand %s veh/s, paired differences (C4 minus other; extras: C4 full minus C4 full without it) over %d seeds, ' ...
       'mean with 95%% CI (red: CI fully below zero)'], tag, n_seeds), 'FontSize', fs + 1);
 exportgraphics(f2, fullfile(out_dir, sprintf('ablation_paired_%s.png', tag)), 'Resolution', 300);
 close(f2);
