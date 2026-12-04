@@ -55,7 +55,7 @@ t0 = tic;
 steps = {
     DO_TRAIN,   'estimator training', @() train_estimators(TRAIN_SEEDS, 4, KKMAX)
     DO_STUDY,   'main study',         @() run_ablation(STUDY_SEEDS, STUDY_KKMAX, true, CONFIGS)
-    DO_FIGURES, 'figures',            @() make_figures([], KKMAX)
+    DO_FIGURES, 'figures',            @() make_figures([], STUDY_KKMAX)
     DO_SCEN,    'scenarios',          @() run_scenarios()
     DO_SWEEPS,  'stress tests',       @() run_sweeps([], SWEEP_SEEDS)
     DO_SWEEPS,  'sweep figures',      @() plot_sweeps()
