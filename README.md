@@ -155,7 +155,7 @@ Results go to `output/`, one folder per step in the order `main_all.m` runs them
 |---|---|---|
 | `1_training/` | `main_train.m` | `estimators.mat` (the trained model the RSU uses), `gpr_holdout_metrics.csv` (accuracy on held-out seeds), `gpr_model_diagnostics.png` |
 | `2_main_study/` | `main_all.m` step 2 | `ablation_runs.csv` (one row per seed and configuration), `ablation_stats.csv` (means, 95% CI), `ablation_pairs.csv` (paired comparisons), `estimator_runs.csv`, `ablation_errors.log` |
-| `3_figures/` | `main_all.m` step 3, `main_figures.m` | `ablation_summary.png`, `ablation_paired.png`, and for the representative seed `EW_<fig>.png` (trajectories), `EW_<fig>_ac.png` (accelerations), `fuel_<fig>.png`, `estimator_comparison_*.png` |
+| `3_figures/` | `main_all.m` step 3, `main_figures.m` | `ablation_summary_<demand>.png`, `ablation_paired_<demand>.png` (one set per demand point), and for the representative seed `EW_<fig>.png` (trajectories), `EW_<fig>_ac.png` (accelerations), `fuel_<fig>.png`, `estimator_comparison_*.png` |
 | `4_scenarios/` | `main_all.m` step 4 | `scenarioA/`, `scenarioB/` (figures and logs of each configuration), `scenario_runs.csv` |
 | `5_stress_tests/` | `main_all.m` step 5 | `sweep_runs.csv`, `sweep_<study>.png`, `sweep_stats.csv`, `sweep_limits.csv` |
 | `single_runs/` | `main_one.m` | figures and `single_runs.csv` of single runs, kept apart from the study |

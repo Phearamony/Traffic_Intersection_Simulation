@@ -12,7 +12,7 @@ function make_figures(seed, kkmax, cfgs)
 %        EW_<fig>.png, EW_<fig>_ac.png, fuel_<fig>.png
 %   2. Estimator comparison for the same seed:
 %        estimator_comparison_scatter.png, estimator_comparison_residuals.png
-%   3. ablation_summary.png and ablation_paired.png (all seeds)
+%   3. ablation_summary_<demand>.png and ablation_paired_<demand>.png (all seeds, one set per demand point)
 %   Representative seed: the one whose C4 fuel per right-turner is closest
 %   to the median over seeds, so the trajectory figures show a typical run.
 %   gpr_model_diagnostics.png comes from train_estimators.
