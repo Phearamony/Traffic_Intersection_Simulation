@@ -145,6 +145,7 @@ Then open a script in `main/`, change the settings block at the top if you want,
 | `main_all.m` | Everything for the paper: training, main study (12 configurations x 20 seeds), figures, scenarios, stress tests | about a day; switch parts off in its settings |
 | `main_compare.m` | Two configurations on one seed: which vehicles lose time and where, turners held by their go time, the worst time window, then both as animation -> `output/7_compare/` | 5-10 min |
 | `main_diagnose.m` | Diagnosis: V2V_MPC, C4 and C4_ORACLE on 10 seeds per demand level (arrivals for 360 s, then run until empty) with the RSU planner log -> `output/6_diagnosis/demand_<d>/` | 1-2 h per demand |
+| `main_stress.m` | Stress tests with the main-study setup (old results set aside) | 12-20 h |
 | `main_final.m` | Rerun the C4 family with the final, simplified C4 (keeps the baseline and extras rows) | about 5 h |
 | `main_figures.m` | Redraw the figures from results that already exist | 15-30 min |
 

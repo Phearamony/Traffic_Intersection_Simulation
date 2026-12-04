@@ -12,7 +12,9 @@ function run_sweeps(studies, seeds)
 %   configurations of a point share it.
 %
 %   Seeds 201-210 are disjoint from the GPR training/test seeds (1-20) and
-%   from the main ablation (101-120).
+%   from the main study (101-130). Like the main study, arrivals last 360 s
+%   and every run goes on until all vehicles have left (at most 2400 steps
+%   = 1200 s), so delay counts every vehicle.
 %
 %   RESUMABLE: rows already in output/5_stress_tests/sweep_runs.csv (and
 %   sweep_estimator.csv) are skipped, so you can stop MATLAB (Ctrl+C) and
@@ -110,7 +112,7 @@ end
 function setPoint(d, name, pv, ptxt, isRef, s, runs_csv, est_csv)
 abl_env_reset();
 setenv('ABL_PLOT', '0');  setenv('ABL_LIVE', '0');
-setenv('ABL_NOLOG', '0');  setenv('ABL_KKMAX', '720');
+setenv('ABL_NOLOG', '0');  setenv('ABL_KKMAX', '2400');  setenv('ABL_TARR_END', '360');
 setenv('ABL_SEED', num2str(s));
 setenv('ABL_CSV', runs_csv);  setenv('ABL_EST_CSV', est_csv);
 setenv('ABL_STUDY', name);    setenv('ABL_POINT', ptxt);
