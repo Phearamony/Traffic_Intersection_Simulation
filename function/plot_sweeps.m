@@ -40,13 +40,13 @@ E = [];
 if exist(est_csv, 'file'), E = read_runs(est_csv); end
 
 order  = {'C1_human', 'V2V_IDM', 'V2V_MPC', 'V2V_yield', 'C2_idm_rsu', 'C2G_idm_rsu_gpr', 'C3I_mpc_rsu', ...
-          'C3_mpc_rsu_gpr', 'C4_confirm', 'C4_hold', 'C4_full', 'C4_strict', 'C4_seq', 'C4_proposed'};
+          'C3_mpc_rsu_gpr', 'C4_confirm', 'C4_hold', 'C4_full', 'C4_strict', 'C4_seq', 'C4_eco', 'C4_proposed'};
 short  = {'C1 human', 'V2V-IDM', 'V2V-MPC (no RSU)', 'V2V-yield', 'C2 [5]', 'C2G', 'C3I', 'C3 SICE', ...
-          'C4-confirm (RSU commands)', 'C4-hold', 'C4 full', 'C4 (strict)', 'C4 (seq)', 'C4 (RSU advises)'};
+          'C4-confirm (RSU commands)', 'C4-hold', 'C4 full', 'C4 (strict)', 'C4 (seq)', 'C4 + eco mode', 'C4 (RSU advises)'};
 colors = [0.45 0.45 0.45; 0.55 0.35 0.65; 0.30 0.60 0.75; 0.10 0.65 0.65; 0.20 0.45 0.80; 0.35 0.70 0.35; ...
           0.90 0.60 0.10; 0.20 0.45 0.85; 0.85 0.60 0.10; 0.65 0.45 0.20; 0.95 0.55 0.45; 0.40 0.40 0.75; ...
-          0.60 0.45 0.20; 0.80 0.20 0.10];
-markers = {'s', 'v', '^', '<', 'o', 'd', 'p', 'd', 'v', 'h', '>', 'x', '+', 'o'};
+          0.60 0.45 0.20; 0.35 0.65 0.30; 0.80 0.20 0.10];
+markers = {'s', 'v', '^', '<', 'o', 'd', 'p', 'd', 'v', 'h', '>', 'x', '+', 's', 'o'};
 
 mets  = {'delay_all_s', 'delay_rt_s', 'delay_str_s', 'gap_rt_s', 'fuel_L100km', 'fuel_rt_mL', ...
          'n_unfinished', 'n_conflict'};
