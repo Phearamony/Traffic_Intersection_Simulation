@@ -43,7 +43,7 @@ order  = {'C1_human', 'V2V_IDM', 'V2V_MPC', 'V2V_yield', 'C2_idm_rsu', 'C2G_idm_
           'C3_mpc_rsu_gpr', 'C4_confirm', 'C4_hold', 'C4_full', 'C4_strict', 'C4_seq', 'C4_eco', 'C4_proposed'};
 short  = {'C1 human', 'V2V-IDM', 'V2V-MPC (no RSU)', 'V2V-yield', 'C2 [5]', 'C2G', 'C3I', 'C3 SICE', ...
           'C4-confirm (RSU commands)', 'C4-hold', 'C4 full', 'C4 (strict)', 'C4 (seq)', 'C4 + eco mode', 'C4 (RSU advises)'};
-colors = [0.45 0.45 0.45; 0.55 0.35 0.65; 0.30 0.60 0.75; 0.10 0.65 0.65; 0.20 0.45 0.80; 0.35 0.70 0.35; ...
+colors = [0.55 0.55 0.55; 0.55 0.35 0.65; 0.10 0.10 0.10; 0.10 0.65 0.65; 0.20 0.45 0.80; 0.35 0.70 0.35; ...
           0.90 0.60 0.10; 0.20 0.45 0.85; 0.85 0.60 0.10; 0.65 0.45 0.20; 0.95 0.55 0.45; 0.40 0.40 0.75; ...
           0.60 0.45 0.20; 0.35 0.65 0.30; 0.80 0.20 0.10];
 markers = {'s', 'v', '^', '<', 'o', 'd', 'p', 'd', 'v', 'h', '>', 'x', '+', 's', 'o'};
@@ -104,6 +104,53 @@ for si = 1:numel(studies)
     title(tl, sprintf('Study "%s": mean over seeds with 95%% CI', st), 'Interpreter', 'none');
     exportgraphics(f, fullfile(out_dir, ['sweep_' st '.png']), 'Resolution', 300);
     close(f);
+
+    % ---- paired differences: C4 minus each other configuration, per seed ----
+    % The curves above share one large spread between seeds (some traffic is
+    % simply heavier), so differences of a few seconds hide inside the CIs.
+    % Paired over the same seed, that spread cancels; this is the figure to
+    % read for "is C4 better here?". Filled marker: CI fully below zero.
+    if any(strcmp(labs, 'C4_proposed'))
+        others = [setdiff(labs, {'C4_proposed'}, 'stable'), refl];
+        pm = {'delay_all_s', 'delay_rt_s', 'fuel_L100km'};
+        pl = {'C4 minus other: delay, all vehicles [s]', 'C4 minus other: delay, right-turners [s]', ...
+              'C4 minus other: fuel [L/100 km]'};
+        fp = figure('Color', 'w', 'Position', [60 60 1500 430]);
+        tp = tiledlayout(fp, 1, numel(pm), 'TileSpacing', 'compact', 'Padding', 'compact');
+        for m = 1:numel(pm)
+            ax = nexttile(tp); hold(ax, 'on'); grid(ax, 'on'); box(ax, 'on');
+            hs = gobjects(0); hn = {};
+            for oi = 1:numel(others)
+                lab = others{oi}; ci = find(strcmp(order, lab)); isRef = any(strcmp(refl, lab));
+                mu = nan(size(xs)); hw = nan(size(xs));
+                for p = 1:numel(ptxt)
+                    A = Ts(Ts.label == "C4_proposed" & Ts.point == ptxt{p}, :);
+                    if isRef, B = Ts(Ts.label == lab & Ts.point == "ref", :);
+                    else,     B = Ts(Ts.label == lab & Ts.point == ptxt{p}, :); end
+                    [~, ia, ib2] = intersect(A.seed, B.seed);
+                    dd = A.(pm{m})(ia) - B.(pm{m})(ib2);
+                    [mu(p), hw(p)] = meanCI(dd(isfinite(dd)));
+                end
+                off = (oi - (numel(others) + 1) / 2) * 0.012 * (max(xs) - min(xs) + 1);   % small shift so bars do not overlap
+                h = errorbar(ax, xs + off, mu, hw, ['-' markers{ci}], 'Color', colors(ci,:), ...
+                             'MarkerFaceColor', 'w', 'MarkerSize', 6, 'LineWidth', 1.4, 'CapSize', 5);
+                sig = mu + hw < 0;
+                plot(ax, xs(sig) + off, mu(sig), markers{ci}, 'Color', colors(ci,:), ...
+                     'MarkerFaceColor', colors(ci,:), 'MarkerSize', 6, 'HandleVisibility', 'off');
+                hs(end+1) = h; %#ok<AGROW>
+                nm = short{ci}; if isRef, nm = [nm ' (at default)']; end
+                hn{end+1} = ['vs ' nm]; %#ok<AGROW>
+            end
+            yline(ax, 0, '-', 'Color', [0.3 0.3 0.3], 'LineWidth', 1);
+            ylabel(ax, pl{m}); xlabel(ax, d.xlabel);
+            if isCat, set(ax, 'XTick', xs, 'XTickLabel', ptxt); xlim(ax, [0.5 numel(xs) + 0.5]); end
+            if m == 1, legend(ax, hs, hn, 'Location', 'southwest', 'FontSize', 8); end
+        end
+        title(tp, sprintf(['Study "%s": C4 minus each other configuration, paired over the same seeds, ' ...
+              'mean with 95%% CI. Below zero = C4 better; filled = consistently better.'], st));
+        exportgraphics(fp, fullfile(out_dir, ['sweep_' st '_paired.png']), 'Resolution', 300);
+        close(fp);
+    end
 
     % ---- failure limits ----
     % first point where: delay doubles from the base point, gap wait above
