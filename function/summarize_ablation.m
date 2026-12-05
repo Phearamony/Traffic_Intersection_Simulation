@@ -64,6 +64,7 @@ cmp = { 'C1_human',        'C4_proposed';      % proposed vs uncoordinated
         'C4_speed_adv',    'C4_proposed';      % arrival-time vs speed messages
         'C4_once',         'C4_proposed';      % planning every step vs once per green
         'C4_strict',       'C4_proposed';      % gap shaping vs existing gaps only
+        'C4_noshape',      'C4_proposed';      % slowing beyond natural time (commitments kept)
         'C4_no_unc',       'C4_proposed';      % uncertainty margins
         'C4_seq',          'C4_proposed';      % joint vs successive slot search ([5])
         'C4_full',         'C4_proposed';      % all extras vs none
