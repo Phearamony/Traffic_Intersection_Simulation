@@ -67,6 +67,7 @@ cmp = { 'C1_human',        'C4_proposed';      % proposed vs uncoordinated
         'C4_no_unc',       'C4_proposed';      % uncertainty margins
         'C4_seq',          'C4_proposed';      % joint vs successive slot search ([5])
         'C4_full',         'C4_proposed';      % all extras vs none
+        'C4_eco',          'C4_proposed';      % eco mode in light traffic
         'C4_no_online',    'C4_full';          % extras, each removed from C4_FULL
         'C4_no_adv',       'C4_full';
         'C4_noeco',        'C4_full';

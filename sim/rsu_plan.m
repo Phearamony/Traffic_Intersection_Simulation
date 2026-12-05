@@ -142,7 +142,8 @@ function [rsu, msgs] = rsu_plan(rsu, W, t, sig, sigT, G, cfg)
 %     so other vehicles may rely on it; an IDM vehicle only aims at tgt)
 %     eco         a CAV that has to wait anyway (behind a waiting turner, or
 %                 pushed by a slowed vehicle ahead) gets its planned time, so
-%                 it slows early instead of stopping late
+%                 it slows early instead of stopping late (cfg.eco: 0 off,
+%                 1 always, 2 only while fewer than cfg.eco_n vehicles are planned)
 
 msgs = struct('id', {}, 'vadv', {}, 'tgt', {}, 'spt', {}, 'go', {}, 'pull', {}, 'hard', {});
 C = G.C; L = C.VEH_L; sStop = C.L_APP - C.STOP; h = rsu.h_min;
@@ -497,6 +498,14 @@ for r = 1:numel(rsu.req_in)
     rsu.reqlog(end+1, :) = [rsu.req_in(r).t, t, rsu.req_in(r).id, tk];
 end
 timeMsg = strcmp(cfg.msg, 'time');
+% eco mode (cfg.eco): 0 off, 1 always, 2 only in light traffic, when the
+% RSU plans for fewer than cfg.eco_n vehicles on the two east-west
+% approaches (not yet past their stop line). Eco smooths approaches in light
+% traffic and costs delay in heavy traffic (main study, 4 Dec 2026).
+nPlan = 0;
+for ai = 1:2, nPlan = nPlan + sum(~Ln{ai}.fixed); end
+ecoOn = cfg.eco == 1 || (cfg.eco == 2 && nPlan < cfg.eco_n);
+rsu.nplan(end+1, :) = [t, nPlan, ecoOn];
 for ai = 1:2
     e = Ln{ai}; tau = best.tau{ai}; held = best.held{ai}; pulled = best.pulled{ai};
     for i = 1:numel(e.id)
@@ -532,7 +541,7 @@ for ai = 1:2
                 rsu.shp.tgt(k) = max(rsu.shp.tgt(k), min(t + tm, rsu.shp.nat(k) + dcap));
                 tm = max(tm, rsu.shp.tgt(k) - t);
             end
-        elseif cfg.eco && timeMsg && tau(i) > e.lo(i) + 0.5
+        elseif ecoOn && timeMsg && tau(i) > e.lo(i) + 0.5
             % eco: it has to wait anyway; arrive at the planned time
             tm = tau(i);
             if ~any(rsu.eco == e.id(i)), rsu.eco(end+1) = e.id(i); end
