@@ -3,6 +3,7 @@ demand,C1_human,0.2,never,never,never
 demand,V2V_MPC,0.2,never,never,never
 demand,C3_mpc_rsu_gpr,0.25,never,never,never
 demand,C4_confirm,0.25,never,never,never
+demand,C4_eco,0.25,never,never,never
 demand,C4_proposed,0.25,never,never,never
 rtshare,C1_human,0.5,never,never,0.5
 rtshare,V2V_MPC,0.35,never,never,never

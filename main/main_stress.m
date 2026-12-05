@@ -16,7 +16,7 @@
 clear; close all;
 
 % ---------------- settings ----------------
-FRESH   = true;          % true: set the old results aside and start over
+FRESH   = false;          % true: set the old results aside and start over
 SEEDS   = 201:210;
 STUDIES = {};            % {} = all eight; e.g. {'latency', 'loss'}
 % ------------------------------------------
