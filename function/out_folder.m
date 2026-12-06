@@ -13,6 +13,7 @@ function p = out_folder(kind, file)
 %   'single'    single_runs                 main_one.m
 %   'demo'      demo_videos                 main_demo.m
 %   'diagnosis' 6_diagnosis                 main_diagnose.m
+%   'geometry'  7_geometry_pilot            main_geometry_pilot.m
 %   ''          output itself
 %   With one argument the folder is created (callers write into it); with
 %   a second argument (a file name, or '' for the folder itself) only the
@@ -20,7 +21,7 @@ function p = out_folder(kind, file)
 
 names = struct('training', '1_training', 'study', '2_main_study', 'figures', '3_figures', ...
                'scenarios', '4_scenarios', 'sweeps', '5_stress_tests', 'single', 'single_runs', ...
-               'demo', 'demo_videos', 'diagnosis', '6_diagnosis');
+               'demo', 'demo_videos', 'diagnosis', '6_diagnosis', 'geometry', '7_geometry_pilot');
 root = fileparts(fileparts(mfilename('fullpath')));
 p = fullfile(root, 'output');
 if ~isempty(kind)

@@ -35,7 +35,8 @@ if ~isfield(opts, 'debug_turn'), opts.debug_turn = []; end   % [t0 t1]: print ga
 
 cfg = sim_config(cfgName);
 persistent Gc
-if isempty(Gc), Gc = geom_build(); end
+Cc = geom_constants();
+if isempty(Gc) || Gc.C.R_RIGHT ~= Cc.R_RIGHT, Gc = geom_build(); end   % rebuild if the radius changed
 G = Gc; C = G.C; dt = C.DT;
 KKmax = S.KKmax;
 
