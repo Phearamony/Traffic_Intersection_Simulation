@@ -29,6 +29,7 @@ rsu.pet = 1.5;                       % [s] PET margin of a slot
 % gap shaping limits (rsu_plan): oncoming CAVs only
 rsu.dmax = 2.0;                      % [s] largest extra delay per vehicle (ABL_DMAX)
 if isfield(S, 'dmax'), rsu.dmax = S.dmax; end
+if isfield(cfg, 'dmax') && isfinite(cfg.dmax), rsu.dmax = cfg.dmax; end   % configuration override (C4_NOSHAPE)
 rsu.v_frac = 0.7;                    % never slower than this fraction of its speed
 rsu.a_shape = 1.0;                   % [m/s2] deceleration used for the limit
 rsu.d_cmd = 40;                      % [m] no new command closer to the stop line

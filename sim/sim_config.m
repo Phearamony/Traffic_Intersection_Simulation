@@ -72,7 +72,7 @@ function cfg = sim_config(name)
 
 c = struct('ctrl', 'idm', 'coord', 'none', 'est', 'idm', 'msg', 'speed', ...
            'unc_z', 0, 'online', 0, 'spat', 0, 'slot', 'opt', 'plan', 'rolling', ...
-           'margin', 'geom', 'adv', 0, 'eco', 0, 'oracle', 0, 'green', 0, 'yield', 0, 'gomode', 'hold', 'turnlo', 'est', 'cavwin', 0, 'askahead', 0, 'fcfs', 0, 'kfall', 0, 'eco_n', 8, 'label', '', 'fig', '', 'name', name);
+           'margin', 'geom', 'adv', 0, 'eco', 0, 'oracle', 0, 'green', 0, 'yield', 0, 'gomode', 'hold', 'turnlo', 'est', 'cavwin', 0, 'askahead', 0, 'fcfs', 0, 'kfall', 0, 'eco_n', 8, 'dmax', NaN, 'label', '', 'fig', '', 'name', name);
 ref = {'coord', 'rsu'; 'spat', 1; 'msg', 'time'; 'slot', 'seq'; 'plan', 'once'; ...
        'margin', 'fixed'; 'eco', 1};
 switch upper(name)
@@ -112,6 +112,12 @@ switch upper(name)
         c = sim_config('C4');
         c.online = 1; c.adv = 1; c.eco = 1; c.green = 1; c.yield = 1; c.fcfs = 1;
         c.label = 'C4_full';         c.fig = 'proposed_full';
+    case 'C4_NOSHAPE'                          % C4 without slowing anyone beyond its natural time
+        % keeps the arrival-time commitments (holds); only the extra delay
+        % (cap, up to 2 s) is set to 0. Separates "slowing to make gaps" from
+        % "committing CAVs to their arrival times" (C4_STRICT removes both).
+        c = sim_config('C4'); c.dmax = 0;
+        c.label = 'C4_noshape';      c.fig = 'proposed_noshape';
     case 'C4_ECO'                              % C4 + eco mode, on only while traffic is light
         c = sim_config('C4'); c.eco = 2;            % threshold c.eco_n vehicles planned
         c.label = 'C4_eco';          c.fig = 'proposed_eco';
