@@ -111,7 +111,7 @@ for si = 1:numel(studies)
     % Paired over the same seed, that spread cancels; this is the figure to
     % read for "is C4 better here?". Filled marker: CI fully below zero.
     if any(strcmp(labs, 'C4_proposed'))
-        others = [setdiff(labs, {'C4_proposed'}, 'stable'), refl];
+        others = [reshape(setdiff(labs, {'C4_proposed'}, 'stable'), 1, []), reshape(refl, 1, [])];
         pm = {'delay_all_s', 'delay_rt_s', 'fuel_L100km'};
         pl = {'C4 minus other: delay, all vehicles [s]', 'C4 minus other: delay, right-turners [s]', ...
               'C4 minus other: fuel [L/100 km]'};
