@@ -18,7 +18,7 @@
 clear; close all;
 
 % ---------------- settings ----------------
-FRESH      = true;           % true: delete the old results of the steps switched on below
+FRESH      = true;           % true: move the old results of the steps switched on below to output/archive_<date>/
 DO_TRAIN   = true;           % 1. estimators
 DO_STUDY   = true;           % 2. main study
 DO_FIGURES = true;           % 3. figures
@@ -29,7 +29,7 @@ STUDY_SEEDS = 101:130;
 STUDY_KKMAX = 1600;          % main study: arrivals for 360 s, then until empty (at most 800 s)
 SWEEP_SEEDS = 201:210;
 KKMAX       = 720;           % steps per run (720 x 0.5 s = 360 s)
-CONFIGS     = {};            % {} = the default 19 (see function/run_ablation.m)
+CONFIGS     = {};            % {} = the default list of function/run_ablation.m (all 22 of the study)
 % ------------------------------------------
 
 root = fileparts(fileparts(mfilename('fullpath')));
@@ -37,17 +37,26 @@ addpath(fullfile(root, 'sim')); addpath(fullfile(root, 'function'));
 out = out_folder('');
 abl_env_reset();
 
-clean_old_output();                  % files of the older flat layout, simplot/
+% (clean_old_output removed: it deleted every folder it did not know, e.g. the archive)
 if FRESH
     % results of the steps that will run again (the trained model is kept
     % unless DO_TRAIN)
     kinds = {'training', 'study', 'figures', 'scenarios', 'sweeps'};
     on = [DO_TRAIN, DO_STUDY, DO_FIGURES, DO_SCEN, DO_SWEEPS];
+    arch = fullfile(out, ['archive_' datestr(now, 'yyyymmdd_HHMM')]);   % nothing is deleted
     for k = find(on)
         d = out_folder(kinds{k}, '');
-        if exist(d, 'dir'), rmdir(d, 's'); end
+        if exist(d, 'dir')
+            if ~exist(arch, 'dir'), mkdir(arch); end
+            [~, nm] = fileparts(d); movefile(d, fullfile(arch, nm));
+        end
     end
-    if exist(fullfile(out, 'main_all_log.txt'), 'file'), delete(fullfile(out, 'main_all_log.txt')); end
+    logs = {'main_all_log.txt', 'main_final_log.txt', 'main_stress_log.txt'};
+    for k = 1:numel(logs)
+        f = fullfile(out, logs{k});
+        if exist(f, 'file'), if ~exist(arch, 'dir'), mkdir(arch); end, movefile(f, fullfile(arch, logs{k})); end
+    end
+    if exist(arch, 'dir'), fprintf('old results moved to %s\n', arch); end
 end
 
 diary(fullfile(out, 'main_all_log.txt'));

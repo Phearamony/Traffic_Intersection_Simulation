@@ -5,9 +5,11 @@ C.L_APP    = 150;    % [m]   entry distance before the center
 C.L_EXIT   = 170;    % [m]   exit distance after the center
 C.STOP     = 10;     % [m]   stop line distance before the center
 C.LANE     = 1.5;    % [m]   lane center offset (lane width 3 m)
-C.R_RIGHT  = 6.0;    % [m]   right-turn radius; 6.0 passes only 0.36 m inside the center,
-                     %       so opposing right-turners nearly touch (see ABL_RRIGHT)
-r = str2double(getenv('ABL_RRIGHT'));   % test: e.g. 8.75 passes 1.5 m inside the center
+C.R_RIGHT  = 8.75;   % [m]   right-turn radius: passes 1.5 m inside the junction center, so
+                     %       opposing right-turners stay 3.0 m apart (Japanese rule). Until
+                     %       7 Dec 2026 it was 6.0 (0.36 m inside, paths 0.7 m apart: bodies
+                     %       could overlap). ABL_RRIGHT=6 reproduces the old results exactly.
+r = str2double(getenv('ABL_RRIGHT'));
 if isfinite(r) && r > 0, C.R_RIGHT = r; end
 C.R_LEFT   = 4.5;    % [m]   left-turn radius
 C.A_LAT    = 3.0;    % [m/s2] lateral acceleration limit on arcs

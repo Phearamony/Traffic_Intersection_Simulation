@@ -39,6 +39,8 @@ function M = metrics_compute(R)
 %     n_pulled, pull_mean_s                   oncoming CAVs asked to arrive earlier
 %                                             (up to the speed limit); time gained
 %     n_eco                                   CAVs given an eco arrival time
+%     n_overlap, n_overlap_rr                 vehicle pairs whose bodies overlapped (all / opposing right turns)
+%     min_body_gap_m                          smallest distance between two bodies in the junction [m]
 %                                             (they had to wait anyway)
 %     shape_decel                             strongest deceleration of a shaped
 %                                             vehicle while its command is active,
@@ -178,6 +180,12 @@ if isfield(R, 'est') && isfield(R.est, 'shp') && ~isempty(R.est.shp.id)
     end
     M.shape_decel = dec;
 end
+
+% ---- body overlap of every vehicle pair (opposing right turns included) ----
+% Independent of the conflict zones above: 4.0 x 1.8 m rectangles at every
+% logged step inside the junction area.
+O = body_overlap(R, G);
+M.n_overlap = O.n_pairs; M.n_overlap_rr = O.n_rr; M.min_body_gap_m = O.min_gap;
 end
 
 function [t, s] = trace(LOG, ids, id)
