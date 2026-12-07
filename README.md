@@ -111,7 +111,7 @@ sice/         everything of the conference paper: v1 code, its full results, old
 | C4_NOGREEN | ablation: C4 without the green rule (the slot optimizer may push an oncoming car past its green end) | | | |
 | C4_ORACLE | diagnosis only: C4 with the shaping limits removed (upper bound, not realistic, never a paper result) | | | |
 
-Set the configuration by name in the WATCH or ONE settings of `main/main.m`.
+Set the configuration by name in `main_one.m` or `main_animation.m`.
 
 Also available (not in the default study): V2V_IDM, C2G (C2 with GPR), C3I (C3 with the IDM estimator),
 the factorial of the SICE paper.
@@ -135,37 +135,37 @@ Toolbox (statistics). Close MATLAB and pause OneDrive (if the repo is inside it)
 git pull origin main
 ```
 
-Then open **`main/main.m`** (the only script), switch on what you want at the top, and press **F5**:
+Then open a script in `main/`, change the settings block at the top if you want, and press **F5**:
 
-| Switch | What it does | Time (MATLAB, rough) |
+| Script | What it does | Time (MATLAB, rough) |
 |---|---|---|
-| `STUDY` | Everything for the paper, in order: train the estimators, main study (22 configurations x 30 seeds x 0.20 and 0.30 veh/s), figures, scenarios A and B, stress tests (8 studies x 10 seeds), and a table of C4's lead before and after the geometry fix (`output/old_vs_new.txt`). Resumes after a stop: just press F5 again | about 1.5 days |
-| `OLD_CHECK` | How often car bodies overlapped with the old right-turn path (radius 6 m): C1, C3, V2V-MPC, C4 on 10 seeds -> `output/7_old_geometry_check/` | about 1 h |
-| `WATCH` | Live animation of the configurations you list, on main-study traffic. Close the window to skip to the next. Nothing is saved | a few minutes each |
-| `DEMO` | Side-by-side video for slides -> `output/demo_videos/` | 5-10 min |
-| `ONE` | One run with animation and figures -> `output/single_runs/` | a few minutes |
+| `main_animation.m` | Live animation of the configurations you list (default C1, C2, C3, C4; `'ALL'` for all twelve), one after another on the same traffic. Close the window to skip to the next. Nothing is saved | a few minutes each |
+| `main_train.m` | Train the estimators (GPR, PI-GPR) on seeds 1-20. **Run it first, and again after any change to the traffic model** | 15-30 min |
+| `main_one.m` | Run one configuration, with or without animation, and save its figures | a few minutes |
+| `main_all.m` | Everything for the paper: training, main study (12 configurations x 20 seeds), figures, scenarios, stress tests | about a day; switch parts off in its settings |
+| `main_compare.m` | Two configurations on one seed: which vehicles lose time and where, turners held by their go time, the worst time window, then both as animation -> `output/7_compare/` | 5-10 min |
+| `main_diagnose.m` | Diagnosis: V2V_MPC, C4 and C4_ORACLE on 10 seeds per demand level (arrivals for 360 s, then run until empty) with the RSU planner log -> `output/6_diagnosis/demand_<d>/` | 1-2 h per demand |
+| `main_stress.m` | Stress tests with the main-study setup (old results set aside) | 12-20 h |
+| `main_final.m` | Rerun the C4 family with the final, simplified C4 (keeps the baseline and extras rows) | about 5 h |
+| `main_figures.m` | Redraw the figures from results that already exist | 15-30 min |
 
-Before the first `STUDY` run with the current geometry, everything already in `output/` is moved to
-`output_archive_<date>/` (nothing is deleted). The geometry in use is written to `output/geometry.txt`;
-while it matches, F5 resumes. The former scripts (`main_all.m`, `main_final.m`, `main_stress.m`, ...) are in the
-git history.
+After `git pull`, start with `main_train.m`, look at one run with `main_animation.m`, then start
+`main_all.m` (with `DO_TRAIN = false` if you have just trained).
 
-Results go to `output/`, one folder per step:
+Results go to `output/`, one folder per step in the order `main_all.m` runs them:
 
-| Folder | Step | Content |
+| Folder | Written by | Content |
 |---|---|---|
-| `1_training/` | STUDY 1 | `estimators.mat` (the trained model the RSU uses), `gpr_holdout_metrics.csv` (accuracy on held-out seeds), `gpr_model_diagnostics.png` |
-| `2_main_study/` | STUDY 2 | `ablation_runs.csv` (one row per seed and configuration), `ablation_stats.csv` (means, 95% CI), `ablation_pairs.csv` (paired comparisons), `estimator_runs.csv`, `ablation_errors.log` |
-| `3_figures/` | STUDY 3 | `ablation_summary_<demand>.png`, `ablation_paired_<demand>.png`, `estimator_comparison_*.png`, and in `demand_<point>/` for the representative seed: `EW_<fig>.png` (trajectories), `EW_<fig>_ac.png` (accelerations), `fuel_<fig>.png` |
-| `4_scenarios/` | STUDY 4 | `scenarioA/`, `scenarioB/` (figures and logs of C1, V2V-MPC, C3, C4, C4-confirm), `scenario_runs.csv` |
-| `5_stress_tests/` | STUDY 5 | `sweep_runs.csv`, `sweep_<study>.png`, `sweep_<study>_paired.png`, `sweep_stats.csv`, `sweep_limits.csv` |
-| `old_vs_new.txt` | STUDY 6 | C4 minus each method, old and new geometry |
-| `main_log.txt` | STUDY | the console of the whole run |
-| `single_runs/`, `demo_videos/`, `7_old_geometry_check/` | ONE, DEMO, OLD_CHECK | |
+| `1_training/` | `main_train.m` | `estimators.mat` (the trained model the RSU uses), `gpr_holdout_metrics.csv` (accuracy on held-out seeds), `gpr_model_diagnostics.png` |
+| `2_main_study/` | `main_all.m` step 2 | `ablation_runs.csv` (one row per seed and configuration), `ablation_stats.csv` (means, 95% CI), `ablation_pairs.csv` (paired comparisons), `estimator_runs.csv`, `ablation_errors.log` |
+| `3_figures/` | `main_all.m` step 3, `main_figures.m` | `ablation_summary_<demand>.png`, `ablation_paired_<demand>.png` (one set per demand point), and in `demand_<point>/` for the representative seed of every study configuration `EW_<fig>.png` (trajectories), `EW_<fig>_ac.png` (accelerations), `fuel_<fig>.png`, `estimator_comparison_*.png` |
+| `4_scenarios/` | `main_all.m` step 4 | `scenarioA/`, `scenarioB/` (figures and logs of each configuration), `scenario_runs.csv` |
+| `5_stress_tests/` | `main_all.m` step 5 | `sweep_runs.csv`, `sweep_<study>.png`, `sweep_stats.csv`, `sweep_limits.csv` |
+| `single_runs/` | `main_one.m` | figures and `single_runs.csv` of single runs, kept apart from the study |
+| `main_all_log.txt` | `main_all.m` | the console of the whole run |
 
-Every run also records `n_overlap` (vehicle pairs whose bodies overlapped at any moment, every pair of paths),
-`n_overlap_rr` (of these, opposing right-turners) and `body_gap_min_m` (closest two bodies came). Every path is set
-in one place, `function/out_folder.m`.
+`main_all.m` with `FRESH = true` deletes the old results of the steps it is about to run (the trained model is
+kept when `DO_TRAIN = false`). Every path is set in one place, `function/out_folder.m`.
 
 The functions behind the scripts (in `function/`) can also be called directly, for example
 `run_ablation(101:105)` for a quick 5-seed study, `run_sweeps('penetration')` for one stress test (resumable:
@@ -196,9 +196,8 @@ RSU has given it a slot).
 ## Model details
 
 * **Geometry.** One lane per direction, lane width 3 m, stop line 10 m before the center, entry 150 m
-  before and exit 170 m after the center. Right turns: arc of radius 8.75 m, passing 1.5 m inside the
-  center (Japanese rule), so opposing right-turners stay 3.0 m apart and a mutual right turn is not a conflict
-  (until 7 Dec 2026 the radius was 6 m: only 0.36 m inside, paths 0.7 m apart, bodies could overlap). Left turns: radius 4.5 m. Arc speed limited by
+  before and exit 170 m after the center. Right turns: arc of radius 6 m, passing inside the center
+  (Japanese rule), so a mutual right turn is not a conflict. Left turns: radius 4.5 m. Arc speed limited by
   a lateral acceleration of 3 m/s^2. Conflict zones from the path geometry (center lines closer than 2.6 m).
 * **Drivers.** Every vehicle draws its own desired speed, time headway, IDM acceleration, comfortable
   deceleration and standstill gap; human drivers also draw a right-turn gap margin and have acceleration

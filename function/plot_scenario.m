@@ -11,8 +11,7 @@ function plot_scenario(outdir, cfgs)
 %   green is shaded.
 if nargin < 2 || isempty(cfgs), cfgs = {'C1', 'C2', 'C3', 'C4'}; end
 ttl = struct('C1', 'C1  human driving', 'C2', 'C2  IDM + RSU', 'C3', 'C3  MPC + RSU (GPR)', ...
-             'C3I', 'C3I  MPC + RSU (IDM est.)', 'C4', 'C4  proposed (RSU advises)', ...
-             'V2V_MPC', 'V2V-MPC  no RSU', 'C4_CONFIRM', 'C4-confirm  RSU commands');
+             'C3I', 'C3I  MPC + RSU (IDM est.)', 'C4', 'C4  proposed');
 green = [60, 114.5];
 nC = numel(cfgs);
 f = figure('Color', 'w', 'Position', [60 60 380 * nC 750]);
