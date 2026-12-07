@@ -5,7 +5,10 @@ C.L_APP    = 150;    % [m]   entry distance before the center
 C.L_EXIT   = 170;    % [m]   exit distance after the center
 C.STOP     = 10;     % [m]   stop line distance before the center
 C.LANE     = 1.5;    % [m]   lane center offset (lane width 3 m)
-C.R_RIGHT  = 6.0;    % [m]   right-turn radius (passes inside the center)
+C.R_RIGHT  = 6.0;    % [m]   right-turn radius; 6.0 passes only 0.36 m inside the center,
+                     %       so opposing right-turners nearly touch (see ABL_RRIGHT)
+r = str2double(getenv('ABL_RRIGHT'));   % test: e.g. 8.75 passes 1.5 m inside the center
+if isfinite(r) && r > 0, C.R_RIGHT = r; end
 C.R_LEFT   = 4.5;    % [m]   left-turn radius
 C.A_LAT    = 3.0;    % [m/s2] lateral acceleration limit on arcs
 C.V_MAX    = 30;     % [m/s]   physical upper bound of the models

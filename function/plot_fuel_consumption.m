@@ -59,8 +59,8 @@ ylabel(ax1,'Fuel [ml]','FontSize',font_label,'FontWeight','bold');
 
 title(ax1,'Total Fuel per Vehicle','FontSize',font_title,'FontWeight','bold');
 
-set(ax1,'XTickLabel',{sprintf('Right-turn\n(n=%d)',n_rt), ...
-                     sprintf('Straight/Left\n(n=%d)',n_str)});
+set(ax1,'XTick',[1 2],'XLim',[0.4 2.6],'XTickLabel',{sprintf('Right-turn (n=%d)',n_rt), ...
+                     sprintf('Straight/left (n=%d)',n_str)});   % both groups labeled
 
 grid(ax1,'on');
 box(ax1,'on');
@@ -90,8 +90,8 @@ ylabel(ax2,'Idle time [s]','FontSize',font_label,'FontWeight','bold');
 
 title(ax2,'Idle Time Breakdown','FontSize',font_title,'FontWeight','bold');
 
-set(ax2,'XTickLabel',{sprintf('Right-turn\n(n=%d)',n_rt), ...
-                     sprintf('Straight/Left\n(n=%d)',n_str)});
+set(ax2,'XTick',[1 2],'XLim',[0.4 2.6],'XTickLabel',{sprintf('Right-turn (n=%d)',n_rt), ...
+                     sprintf('Straight/left (n=%d)',n_str)});   % both groups labeled
 
 grid(ax2,'on');
 box(ax2,'on');

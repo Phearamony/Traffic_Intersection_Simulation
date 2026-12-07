@@ -1,4 +1,4 @@
- %% MAIN_DIAGNOSE  Why does C4 not beat V2V_MPC? (press F5)
+%% MAIN_DIAGNOSE  Why does C4 not beat V2V_MPC? (press F5)
 %
 % Runs V2V_MPC, C4 and C4_ORACLE on the same traffic, for each demand level
 % in DEMANDS. Arrivals stop after ARRIVE_S and the run goes on until every

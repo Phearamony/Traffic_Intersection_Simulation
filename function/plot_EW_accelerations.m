@@ -121,7 +121,7 @@ legs = {}; hs = [];
 if ~isempty(h_straight), hs(end+1)=h_straight; legs{end+1}='Straight'; end
 if ~isempty(h_left),     hs(end+1)=h_left;     legs{end+1}='Left turn'; end
 if ~isempty(h_right),    hs(end+1)=h_right;    legs{end+1}='Right turn'; end
-if ~isempty(hs), legend(ax, hs, legs, 'Location','northeast','FontSize',8); end
+if ~isempty(hs), legend(ax, hs, legs, 'Location','northeast','FontSize',8, 'AutoUpdate','off'); end   % signal strip drawn later must not enter the legend
 
 set(findall(gcf,'-property','FontSize'),'FontSize',12);
 end

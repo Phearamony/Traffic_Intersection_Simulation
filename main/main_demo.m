@@ -16,7 +16,7 @@
 clear; close all;
 
 % ---------------- settings ----------------
-CONFIGS = {'C1', 'C2', 'C3', 'C4'};   % 1 to 6 panels, e.g. {'C2', 'C4'} or {'C4'}
+CONFIGS = {'C1', 'V2V_MPC', 'C3', 'C4', 'C4_CONFIRM'};   % 1 to 6 panels; any name from sim_config
 TRAFFIC = 'scenarioB';                % 'scenarioA', 'scenarioB', or '' = random traffic
 SEED    = 101;                        % traffic seed (random traffic)
 T_WIN   = [55 100];                   % part of the run to record [s] (green starts at 60 s)
