@@ -49,7 +49,7 @@ colors = [0.55 0.55 0.55; 0.55 0.35 0.65; 0.10 0.10 0.10; 0.10 0.65 0.65; 0.20 0
 markers = {'s', 'v', '^', '<', 'o', 'd', 'p', 'd', 'v', 'h', '>', 'x', '+', 's', 'o'};
 
 mets  = {'delay_all_s', 'delay_rt_s', 'delay_str_s', 'gap_rt_s', 'fuel_L100km', 'fuel_rt_mL', ...
-         'n_unfinished', 'n_conflict'};
+         'n_unfinished', 'n_conflict'};   % n_overlap, body_gap_min_m: sweep_stats.csv only
 mlab  = {'Mean delay, all vehicles [s]', 'Mean delay, right-turners [s]', 'Mean delay, straight [s]', ...
          'Gap wait of right-turners [s]', 'Fuel, all vehicles [L/100 km]', 'Fuel per right-turner [mL]', ...
          'Vehicles not finished [veh]', 'Turn conflicts per run (PET < 1.5 s)'};
@@ -69,6 +69,18 @@ for si = 1:numel(studies)
 
     f = figure('Color', 'w', 'Position', [60 60 1500 700]);
     tl = tiledlayout(f, 2, 4, 'TileSpacing', 'compact', 'Padding', 'compact');
+    % safety numbers without a panel: only in sweep_stats.csv
+    for xm = {'n_overlap', 'body_gap_min_m', 'n_collision'}
+        if ~ismember(xm{1}, Ts.Properties.VariableNames), continue; end
+        for lab = unique([labs(:); refl(:)], 'stable')'
+            for p = [ptxt(:)', {'ref'}]
+                x = Ts.(xm{1})(Ts.label == lab{1} & Ts.point == p{1}); x = x(isfinite(x));
+                if isempty(x), continue; end
+                [mu0, hw0, nn0] = meanCI(x);
+                statRows(end+1, :) = {st, p{1}, lab{1}, xm{1}, nn0, mu0, std(x), hw0}; %#ok<AGROW>
+            end
+        end
+    end
     for m = 1:numel(mets)
         ax = nexttile(tl); hold(ax, 'on'); grid(ax, 'on'); box(ax, 'on');
         hs = gobjects(0); hn = {};

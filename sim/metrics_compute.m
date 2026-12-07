@@ -144,6 +144,11 @@ if ~isempty(pet)
     M.pet_min_s = min(pet); M.pet_mean_s = mean(pet); M.n_conflict = sum(pet < 1.5);
 end
 
+% ---- body overlap of every vehicle pair (all paths, opposing right turns included) ----
+O = body_overlap(R, geom_build());
+M.n_overlap = O.n_pairs; M.n_overlap_rr = O.n_rr; M.body_gap_min_m = O.min_gap;
+if ~isfinite(M.body_gap_min_m), M.body_gap_min_m = NaN; end
+
 % ---- gap shaping by the RSU ----
 M.n_shaped = 0; M.shape_mean_s = NaN; M.shape_max_s = NaN; M.shape_decel = NaN;
 M.n_pulled = 0; M.pull_mean_s = NaN; M.n_eco = 0;

@@ -12,7 +12,7 @@ function hfig = draw_intersection(V, G, t, sig, rsu, hfig, view)
 if nargin < 7 || isempty(view), view = 60; end
 C = G.C;
 if ~isempty(hfig) && ~ishandle(hfig) && ~isempty(getenv('ABL_WATCH_LABEL'))
-    error('watch:closed', 'animation window closed');   % main_animation: go to the next one
+    error('watch:closed', 'animation window closed');   % main.m WATCH: go to the next one
 end
 if isempty(hfig) || ~ishandle(hfig)
     hfig = figure('Color', 'w', 'Name', 'Intersection');

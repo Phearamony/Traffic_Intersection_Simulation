@@ -37,9 +37,9 @@ function run_ablation(seeds, kkmax, with_estimator, cfgs, points, arrive, redo)
 %     ablation_stats.csv, ablation_pairs.csv   from summarize_ablation(), per point
 %     ablation_errors.log   runs that failed (a failed run does not stop the study)
 %   Seeds start at 101: the estimators are trained on seeds 1 to 20.
-%   Train first (main/main_train.m). main_all.m with FRESH = true deletes
-%   the old study before a new one. Finished (point, seed, configuration)
-%   rows are skipped, so a stopped study can be started again.
+%   Normally called by main/main.m (STUDY), which trains first. Finished
+%   (point, seed, configuration) rows are skipped, so a stopped study can
+%   be started again.
 
 if nargin < 1 || isempty(seeds), seeds = 101:130; end
 if nargin < 2 || isempty(kkmax), kkmax = 1600; end

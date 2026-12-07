@@ -75,6 +75,6 @@ if exist(mf, 'file')
     if isfield(E, 'gpr'), rsu.gpr = E.gpr; end
     if isfield(E, 'pigpr'), rsu.pigpr = E.pigpr; rsu.pigpr_on = E.pigpr; end
 elseif needModel
-    error('rsu_init: %s not found. Run main/main_train.m first.', mf);
+    error('rsu_init: %s not found. Run main/main.m (STUDY trains first).', mf);
 end
 end

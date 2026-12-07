@@ -1,7 +1,7 @@
 function file = record_demo(D)
 %RECORD_DEMO  Record configurations side by side as a video (for slides).
 %
-%   file = record_demo(D)      D: settings struct (main/main_demo.m)
+%   file = record_demo(D)      D: settings struct (main/main.m, DEMO)
 %     D.configs  e.g. {'C1','C2','C3','C4'}  (1 to 6 panels, same traffic)
 %     D.traffic  '' (random traffic of D.seed), 'scenarioA' or 'scenarioB'
 %     D.seed     traffic seed

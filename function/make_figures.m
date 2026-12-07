@@ -38,7 +38,7 @@ if ~iscell(points), points = num2cell(points); end
 T = [];
 if exist(runs_csv, 'file'), T = read_runs(runs_csv); end
 if isempty(seed) && isempty(T)
-    error('make_figures: %s not found. Run main_all.m (main study) first, or pass a seed.', runs_csv);
+    error('make_figures: %s not found. Run main/main.m (STUDY) first, or pass a seed.', runs_csv);
 end
 
 names = {'ABL_PLOT', 'ABL_LIVE', 'ABL_NOLOG', 'ABL_KKMAX', 'ABL_SEED', 'ABL_OUTDIR', ...

@@ -562,7 +562,7 @@ function rsu = planLog(rsu, t, Ln, T, S, best)
 % Diagnosis log, one row per planned turner and candidate slot p (up to 4).
 % The slot puts turner k after oncoming vehicle mb = c(p-1) and before
 % ma = c(p) (c: the conflicting oncoming vehicles in lane order). Columns
-% (PLOG_COLS in main_diagnose):
+% (PLOG_COLS of the former main_diagnose.m, see git history):
 %  1 t           2 app (1 E, 2 W)  3 turner id   4 turner CAV   5 turner dist
 %    to waiting point [m]   6 turner speed   7 n planned turners   8 slot p
 %  9 n slots    10 lo_k (earliest go time from now)  11 slot usable alone
