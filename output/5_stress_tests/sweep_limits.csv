@@ -5,7 +5,7 @@ demand,C3_mpc_rsu_gpr,0.25,never,never,never
 demand,C4_confirm,0.25,never,never,never
 demand,C4_eco,0.25,never,never,never
 demand,C4_proposed,0.25,never,never,never
-rtshare,C1_human,0.5,never,never,0.5
+rtshare,C1_human,never,never,never,0.5
 rtshare,V2V_MPC,0.35,never,never,never
 rtshare,C3_mpc_rsu_gpr,0.35,never,never,never
 rtshare,C4_proposed,0.35,never,never,never
@@ -21,7 +21,7 @@ penetration,V2V_MPC,never,never,never,never
 penetration,C3_mpc_rsu_gpr,never,never,never,never
 penetration,C4_proposed,never,never,never,never
 dmax,C4_proposed,never,never,never,never
-driver,C1_human,never,never,never,aggressive
+driver,C1_human,never,never,aggressive,aggressive
 driver,V2V_MPC,never,never,never,never
 driver,C3_mpc_rsu_gpr,never,never,never,never
 driver,C4_proposed,never,never,never,never
