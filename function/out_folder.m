@@ -21,7 +21,7 @@ function p = out_folder(kind, file)
 
 names = struct('training', '1_training', 'study', '2_main_study', 'figures', '3_figures', ...
                'scenarios', '4_scenarios', 'sweeps', '5_stress_tests', 'single', 'single_runs', ...
-               'demo', 'demo_videos', 'diagnosis', '6_diagnosis', 'geometry', '7_geometry_pilot', 'stability', '8_estimator_stability');
+               'demo', 'demo_videos', 'diagnosis', '6_diagnosis', 'geometry', '7_geometry_pilot', 'stability', '8_estimator_stability', 'seeds100', '9_seeds100');
 root = fileparts(fileparts(mfilename('fullpath')));
 p = fullfile(root, 'output');
 if ~isempty(kind)
