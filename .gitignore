@@ -16,3 +16,6 @@ output/main_all_log.txt
 output/2_main_study/ablation_errors.log
 output/5_stress_tests/sweep_errors.log
 output/1_training/estimator_samples.mat
+
+# test models of the estimator stability study (60 to 235 MB each, over GitHub limits; kept on the PC)
+output/8_estimator_stability/*.mat
