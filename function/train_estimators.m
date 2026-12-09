@@ -1,8 +1,17 @@
-function train_estimators(seeds, n_test, kkmax)
+function info = train_estimators(seeds, n_test, kkmax, fit)
 %TRAIN_ESTIMATORS  Collect data and fit the arrival-time estimators.
 %
 %   train_estimators                 % seeds 1-20 (16 train, 4 test), 720 steps
 %   train_estimators(1:20, 4, 720)
+%   train_estimators(1:20, 4, 720, fit)   % fit: options for model studies
+%       fit.m, fit.n_opt  inducing points / hyperparameter subset of the
+%                         sparse GP (default 400 / 1000)
+%       fit.seed          seed of those random subsets (default 1)
+%       fit.reuse         true: reuse estimator_samples.mat (no data runs)
+%       fit.theta         physics parameters to reuse (skips the grid search)
+%       fit.outfile       where to save the models (default 1_training/estimators.mat)
+%       fit.quiet         true: no CSV and no figure
+%   info returns the test metrics and the settings.
 %
 %   1. Runs C1 (human drivers, nominal population) for every seed. A
 %      roadside sensor records, every 2 s and in every signal phase, the
@@ -31,7 +40,16 @@ if nargin < 3 || isempty(kkmax), kkmax = 720; end
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(fullfile(root, 'sim')); addpath(fullfile(root, 'function'));
 out = out_folder('training');
+if nargin < 4 || isempty(fit), fit = struct(); end
+df = struct('m', 400, 'n_opt', 1000, 'seed', 1, 'reuse', false, 'theta', [], ...
+            'outfile', fullfile(out, 'estimators.mat'), 'quiet', false);
+fn = fieldnames(df);
+for k = 1:numel(fn), if ~isfield(fit, fn{k}), fit.(fn{k}) = df.(fn{k}); end, end
 
+if fit.reuse
+    L = load(fullfile(out, 'estimator_samples.mat')); X = L.X;
+    X = X(ismember(X(:, 1), seeds), :);
+else
 old = getenv('ABL_SEED'); oldk = getenv('ABL_KKMAX');
 abl_env_reset();                                    % default settings for the data runs
 cln = onCleanup(@() restore_env(old, oldk));        %#ok<NASGU> also after Ctrl+C
@@ -47,6 +65,7 @@ end
 setenv('ABL_SEED', old); setenv('ABL_KKMAX', oldk);
 % columns: 1 seed 2 t 3 id 4 app 5:11 [d v gap g n vl nR] 12 prior 13 tphys 14 y 15 idm
 save(fullfile(out, 'estimator_samples.mat'), 'X', '-v7');
+end
 % scope: snapshots in green / yellow, arrivals within that green
 X = X(X(:, 8) > 0 & X(:, 14) <= X(:, 8) + 1e-6, :);
 isTest = X(:, 1) > seeds(end - n_test);
@@ -60,7 +79,8 @@ for r = 1:numel(y)
     [~, tg0(r), tend(r)] = signal_info(X(r, 2), apps(X(r, 4)), C);
 end
 best = inf; theta = [2, 2, 1.5];
-for tL = 0:0.25:5
+if ~isempty(fit.theta), theta = fit.theta; tLs = []; else, tLs = 0:0.25:5; end
+for tL = tLs
     for hs = 1.0:0.1:4.0
         for ap = [0.6 0.8 1.0 1.2 1.5]
             tp = est_phys(X(:, 5), X(:, 6), X(:, 9), X(:, 2), tg0, tend, [tL, hs, ap], C)';
@@ -79,7 +99,7 @@ Z4 = X(:, 5:8);
 % ---- fit ----
 tr = ~isTest;
 fprintf('[train_estimators] %d training / %d test samples\n', sum(tr), sum(isTest));
-o = struct('m', 400, 'n_opt', 1000, 'iter', 200, 'seed', 1);
+o = struct('m', fit.m, 'n_opt', fit.n_opt, 'iter', 200, 'seed', fit.seed);
 gpr = gp_fit(Z4(tr, :), y(tr), o);
 pigpr = gp_fit(Z8(tr, :), y(tr) - prior(tr), o);
 
@@ -95,28 +115,35 @@ sg = gp_sd(gpr, vg, mg)'; sp = gp_sd(pigpr, vp, mp)';
 names = {'idm', 'phys', 'gpr', 'pigpr'};
 preds = {X(:, 15), tphys, mg, mp};
 sds = {[], [], sg, sp};
-fid = fopen(fullfile(out, 'gpr_holdout_metrics.csv'), 'w');
-fprintf(fid, 'set,estimator,n,rmse_s,mae_s,bias_s,within2s_pct,within5s_pct,cov90_pct,nll,fail_pct\n');
+if fit.quiet, fid = -1; else, fid = fopen(fullfile(out, 'gpr_holdout_metrics.csv'), 'w'); end
+met = struct();
+if fid > 0, fprintf(fid, 'set,estimator,n,rmse_s,mae_s,bias_s,within2s_pct,within5s_pct,cov90_pct,nll,fail_pct\n'); end
 sets = {'train', tr; 'test', isTest};
 for k = 1:2
     m = sets{k, 2};
     for e = 1:numel(names)
         sd = sds{e}; if ~isempty(sd), sd = sd(m); end
         r = est_metrics(y(m), preds{e}(m), sd);
-        fprintf(fid, '%s,%s,%d,%.3f,%.3f,%.3f,%.1f,%.1f,%.1f,%.3f,%.2f\n', sets{k, 1}, names{e}, ...
-            r.n, r.rmse, r.mae, r.bias, r.within2, r.within5, r.cov90, r.nll, r.fail);
-        if k == 2
+        met.([sets{k, 1} '_' names{e}]) = r;
+        if fid > 0, fprintf(fid, '%s,%s,%d,%.3f,%.3f,%.3f,%.1f,%.1f,%.1f,%.3f,%.2f\n', sets{k, 1}, names{e}, ...
+            r.n, r.rmse, r.mae, r.bias, r.within2, r.within5, r.cov90, r.nll, r.fail); end
+        if k == 2 && ~fit.quiet
             fprintf('  test %-6s RMSE %.2f  MAE %.2f  within2 %.1f%%  cov90 %.1f%%\n', ...
                 names{e}, r.rmse, r.mae, r.within2, r.cov90);
         end
     end
 end
-fclose(fid);
+if fid > 0, fclose(fid); end
 
 info = struct('seeds', seeds, 'n_test', n_test, 'kkmax', kkmax, 'n_train', sum(tr), ...
-              'n_testsamples', sum(isTest), 'created', datestr(now));
-save(fullfile(out, 'estimators.mat'), 'theta', 'gpr', 'pigpr', 'info', '-v7');
-fprintf('[train_estimators] saved output/1_training/estimators.mat\n');
+              'n_testsamples', sum(isTest), 'created', datestr(now), 'm', fit.m, 'n_opt', fit.n_opt, ...
+              'fit_seed', fit.seed, 'theta', theta);
+save(fit.outfile, 'theta', 'gpr', 'pigpr', 'info', '-v7');
+fprintf('[train_estimators] saved %s\n', fit.outfile);
+info.metrics = met;
+info.test_mean_pigpr = mp(isTest); info.test_sd_pigpr = sp(isTest);
+info.test_mean_gpr = mg(isTest); info.test_y = y(isTest);
+if fit.quiet, return; end
 
 % ---- diagnostic figure ----
 try
