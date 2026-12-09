@@ -5,7 +5,8 @@ function info = train_estimators(seeds, n_test, kkmax, fit)
 %   train_estimators(1:20, 4, 720)
 %   train_estimators(1:20, 4, 720, fit)   % fit: options for model studies
 %       fit.m, fit.n_opt  inducing points / hyperparameter subset of the
-%                         sparse GP (default 400 / 1000)
+%                         sparse GP (default 1000 / 3000; was 400 / 1000 until 9 Dec 2026:
+%                         models then depended on the random subset)
 %       fit.seed          seed of those random subsets (default 1)
 %       fit.reuse         true: reuse estimator_samples.mat (no data runs)
 %       fit.theta         physics parameters to reuse (skips the grid search)
@@ -41,7 +42,7 @@ root = fileparts(fileparts(mfilename('fullpath')));
 addpath(fullfile(root, 'sim')); addpath(fullfile(root, 'function'));
 out = out_folder('training');
 if nargin < 4 || isempty(fit), fit = struct(); end
-df = struct('m', 400, 'n_opt', 1000, 'seed', 1, 'reuse', false, 'theta', [], ...
+df = struct('m', 1000, 'n_opt', 3000, 'seed', 1, 'reuse', false, 'theta', [], ...
             'outfile', fullfile(out, 'estimators.mat'), 'quiet', false);
 fn = fieldnames(df);
 for k = 1:numel(fn), if ~isfield(fit, fn{k}), fit.(fn{k}) = df.(fn{k}); end, end
