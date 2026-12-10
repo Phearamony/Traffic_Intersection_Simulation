@@ -64,7 +64,7 @@ for j = 1:size(jobs, 1)
     fprintf('##### [%d/%d] model %d | demand %.2f | seed %d | %s  (%.1f h so far) #####\n', ...
         j, size(jobs, 1), m, p, s, cfg, toc(t0) / 3600);
     abl_env_reset();
-    setenv('ABL_PLOT', '0'); setenv('ABL_LIVE', '0'); setenv('ABL_NOLOG', '1'); setenv('ABL_SAVELOG', '0');
+    setenv('ABL_PLOT', '0'); setenv('ABL_LIVE', '0'); setenv('ABL_NOLOG', '0'); setenv('ABL_SAVELOG', '0');   % NOLOG 0: write the row
     setenv('ABL_KKMAX', '1600'); setenv('ABL_TARR_END', '360');
     setenv('ABL_OUTDIR', od); setenv('ABL_CSV', rf); setenv('ABL_STUDY', study);
     setenv('ABL_SCHED', 'const'); setenv('ABL_DEMAND', num2str(p)); setenv('ABL_POINT', sprintf('%.2f', p));
@@ -76,6 +76,9 @@ for j = 1:size(jobs, 1)
         fprintf(2, 'run failed (%s): %s\n', key, err.message);
     end
     close all force;
+    if ~exist(rf, 'file')   % stop at once if rows are not being written
+        error('main_seeds100: no row was written to %s. Stop and tell Claude.', rf);
+    end
 end
 abl_env_reset();
 
