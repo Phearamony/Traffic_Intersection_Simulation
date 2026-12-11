@@ -110,19 +110,42 @@ for p = POINTS
         out('  C4 minus %-11s %+6.1f s  (95%% CI %+.1f to %+.1f, p %.3f, C4 better on %d of %d seeds)\n', ...
             CONFIGS{c}, mean(x), mean(x) - 1.96 * se, mean(x) + 1.96 * se, pv, sum(x < 0), numel(x));
     end
+    % C4 against V2V-MPC with each model on its own (does the gain hang on one model?)
+    dv = per_seed(T, p, config_map('V2V_MPC'), SEEDS, false);
+    for mm = unique(T.study)'
+        dm = per_seed(T, p, config_map('C4'), SEEDS, false, mm);
+        x = dm - dv; x = x(~isnan(x));
+        if numel(x) < 3, continue; end
+        se = std(x) / sqrt(numel(x));
+        out('  C4 (%s) minus V2V_MPC %+6.1f s  (95%% CI %+.1f to %+.1f)\n', mm, mean(x), mean(x) - 1.96 * se, mean(x) + 1.96 * se);
+    end
+    % other metrics, C4 (all models) against V2V-MPC
+    mets = {'delay_rt_s', 'delay_str_s', 'gap_rt_s', 'fuel_L100km', 'stops_per_veh', 'jerk_rms'};
+    for k = 1:numel(mets)
+        a = per_seed(T, p, config_map('C4'), SEEDS, true, "", mets{k});
+        b = per_seed(T, p, config_map('V2V_MPC'), SEEDS, false, "", mets{k});
+        x = a - b; x = x(~isnan(x));
+        if numel(x) < 3, continue; end
+        se = std(x) / sqrt(numel(x));
+        out('  %-14s C4 %.3f  V2V_MPC %.3f  diff %+.3f (95%% CI %+.3f to %+.3f)\n', mets{k}, ...
+            mean(a, 'omitnan'), mean(b, 'omitnan'), mean(x), mean(x) - 1.96 * se, mean(x) + 1.96 * se);
+    end
 end
 nm = numel(unique(T.study));
 out('\nC3 and C4 are averaged over the models available per seed (%d model(s) in the file).\n', nm);
 fclose(fid);
 fprintf('\nTell Claude: done (summary in output/9_seeds100/summary.txt).\n');
 
-function [d, n] = per_seed(T, p, lab, seeds, avgModels)
-% delay per seed; for configurations that use the estimator, the mean over the models run
+function [d, n] = per_seed(T, p, lab, seeds, avgModels, model, metric)
+% value per seed (default delay_all_s). avgModels: mean over the models run;
+% otherwise model 1, or the model named in 'model' (e.g. "model2").
+if nargin < 6 || strlength(string(model)) == 0, model = "model1"; end
+if nargin < 7, metric = 'delay_all_s'; end
 d = nan(numel(seeds), 1);
 for i = 1:numel(seeds)
     m = abs(T.point - p) < 1e-9 & T.label == lab & T.seed == seeds(i);
-    if ~avgModels, m = m & T.study == "model1"; end
-    if any(m), d(i) = mean(T.delay_all_s(m)); end
+    if ~avgModels, m = m & T.study == string(model); end
+    if any(m), d(i) = mean(T.(metric)(m)); end
 end
 n = sum(~isnan(d));
 end
