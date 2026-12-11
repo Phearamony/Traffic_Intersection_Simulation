@@ -24,7 +24,7 @@ clear; close all;
 FRESH        = false;   % false: keep runs.csv, run only what is missing (all done -> just the summary)
                         % true:  move the old runs.csv and summary.txt to 9_seeds100/archive_<date>/
                         %        and run all 2,200 again (about 19 h)
-SUMMARY_ONLY = false;   % true: skip every run, only rewrite summary.txt from runs.csv
+SUMMARY_ONLY = true;   % true: skip every run, only rewrite summary.txt from runs.csv
 SEEDS   = 101:200;
 POINTS  = [0.20, 0.30];
 CONFIGS = {'C1', 'C3', 'V2V_MPC', 'V2V_YIELD', 'C4', 'C4_HOLD', 'C4_CONFIRM'};
