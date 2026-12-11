@@ -17,8 +17,14 @@
 %      after step 2 and still have a complete result.
 %
 % Output: output/9_seeds100/runs.csv (the 'study' column says the model),
-% summary.txt. Resumes if stopped: press F5 again.
+% summary.txt. Resumes if stopped: press F5 again. With every run saved,
+% F5 only rewrites the summary (or set SUMMARY_ONLY). FRESH = true reruns
+% everything and keeps the old results in 9_seeds100/archive_<date>/.
 clear; close all;
+FRESH        = false;   % false: keep runs.csv, run only what is missing (all done -> just the summary)
+                        % true:  move the old runs.csv and summary.txt to 9_seeds100/archive_<date>/
+                        %        and run all 2,200 again (about 19 h)
+SUMMARY_ONLY = false;   % true: skip every run, only rewrite summary.txt from runs.csv
 SEEDS   = 101:200;
 POINTS  = [0.20, 0.30];
 CONFIGS = {'C1', 'C3', 'V2V_MPC', 'V2V_YIELD', 'C4', 'C4_HOLD', 'C4_CONFIRM'};
@@ -30,7 +36,14 @@ root = fileparts(fileparts(mfilename('fullpath')));
 addpath(fullfile(root, 'sim')); addpath(fullfile(root, 'function'));
 od = out_folder('seeds100'); if ~exist(od, 'dir'), mkdir(od); end
 rf = fullfile(od, 'runs.csv');
+if FRESH && exist(rf, 'file')
+    a = fullfile(od, ['archive_' datestr(now, 'yyyymmdd_HHMM')]); mkdir(a);
+    movefile(rf, fullfile(a, 'runs.csv'));
+    if exist(fullfile(od, 'summary.txt'), 'file'), movefile(fullfile(od, 'summary.txt'), fullfile(a, 'summary.txt')); end
+    fprintf('[seeds100] old results moved to %s; running everything again.\n', a);
+end
 
+if ~SUMMARY_ONLY
 % ---------- 1. estimator at GP size 1000 / 3000 ----------
 ef = out_folder('training', 'estimators.mat');
 E = load(ef);
@@ -81,6 +94,7 @@ for j = 1:size(jobs, 1)
     end
 end
 abl_env_reset();
+end   % ~SUMMARY_ONLY
 
 % ---------- summary ----------
 T = readtable(rf, 'TextType', 'string', 'Delimiter', ',');
