@@ -85,7 +85,7 @@ abl_env_reset();
 % ---------- summary ----------
 T = readtable(rf, 'TextType', 'string', 'Delimiter', ',');
 fid = fopen(fullfile(od, 'summary.txt'), 'w');
-out = @(varargin) cellfun(@(f) fprintf(f, varargin{:}), {1, fid});
+out = @(varargin) both(fid, varargin{:});   % print to the screen and to summary.txt
 out('===== %d seeds per demand (%s) =====\n', numel(SEEDS), datestr(now));
 for p = POINTS
     out('\n--- %.2f veh/s ---\n', p);
@@ -125,4 +125,9 @@ for i = 1:numel(seeds)
     if any(m), d(i) = mean(T.delay_all_s(m)); end
 end
 n = sum(~isnan(d));
+end
+
+function both(fid, varargin)
+fprintf(1, varargin{:});
+fprintf(fid, varargin{:});
 end
