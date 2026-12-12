@@ -36,7 +36,10 @@ if ~isfield(opts, 'debug_turn'), opts.debug_turn = []; end   % [t0 t1]: print ga
 cfg = sim_config(cfgName);
 persistent Gc
 Cc = geom_constants();
-if isempty(Gc) || Gc.C.R_RIGHT ~= Cc.R_RIGHT, Gc = geom_build(); end   % rebuild if the radius changed
+if isempty(Gc) || Gc.C.R_RIGHT ~= Cc.R_RIGHT || ~isfield(Gc.C, 'LANE_CLEAR') || ...
+        Gc.C.LANE_CLEAR ~= Cc.LANE_CLEAR || Gc.C.GAP_BUF ~= Cc.GAP_BUF
+    Gc = geom_build();   % rebuild if a geometry setting changed
+end
 G = Gc; C = G.C; dt = C.DT;
 KKmax = S.KKmax;
 
@@ -211,7 +214,7 @@ for KK = 1:KKmax
         end
         if V(i).mov == 'R' && ~V(i).committed && V(i).s >= P.s_stop - 40
             if V(i).isCAV
-                [ok, why] = turn_gap_ok(i, V, G, sig, 'cav', 1.5);
+                [ok, why] = turn_gap_ok(i, V, G, sig, 'cav', 1.5 + C.GAP_BUF);
                 okOwn = ok;
                 % a turner with an RSU go time leaves its waiting point at that
                 % time (the on-board check still has the final say). When its
@@ -508,7 +511,8 @@ function o = posOnShared(V, G, i, j, s_new)
 % gap between i and its leader j at the new positions
 L = G.C.VEH_L;
 Pi = G.P(V(i).p); Pj = G.P(V(j).p);
-if V(i).app == V(j).app && s_new(i) <= Pi.s_div && s_new(j) - L <= min(Pi.s_div, Pj.s_div)
+if isfield(G.C, 'LANE_CLEAR') && G.C.LANE_CLEAR, sjl = Pj.s_lane; else, sjl = Pj.s_div; end
+if V(i).app == V(j).app && s_new(i) <= Pi.s_div && s_new(j) - L <= min(Pi.s_div, sjl)
     o.gap = s_new(j) - L - s_new(i);
 elseif ~isnan(G.MZ(V(i).p, V(j).p)) && (s_new(i) < G.MZ(V(i).p, V(j).p) + 8 || ...
         s_new(j) < G.MZ(V(j).p, V(i).p) + 8)

@@ -44,9 +44,10 @@ base = struct();
 base.S = pathE_straight(C);
 base.L = pathE_turn(C, 'L');
 base.R = pathE_turn(C, 'R');
+for m = 1:3, base.(movs{m}).s_lane = laneClear(base.(movs{m}), movs{m}, base.S, C); end
 
 P = struct('name', {}, 'app', {}, 'mov', {}, 's', {}, 'x', {}, 'y', {}, 'psi', {}, ...
-           'kappa', {}, 'len', {}, 's_stop', {}, 's_div', {}, 's_out', {}, 'w_out', {}, ...
+           'kappa', {}, 'len', {}, 's_stop', {}, 's_div', {}, 's_lane', {}, 's_out', {}, 'w_out', {}, ...
            'out', {}, 'vcurve', {}, 's_wait', {}, 't_ff_unit', {});
 idx = struct();
 for a = 1:4
@@ -67,6 +68,7 @@ for a = 1:4
         p.len   = b.s(end);
         p.s_stop = C.L_APP - C.STOP;
         p.s_div  = b.s_div;
+        p.s_lane = b.s_lane;
         p.s_out  = b.s_out;
         p.w_out  = b.w_out;
         p.out    = exitRoad(apps{a}, movs{m});
@@ -191,6 +193,22 @@ p.s = s; p.x = x; p.y = y; p.psi = psi; p.kappa = kap;
 p.s_div = L1;               % leaves the approach lane at the arc start
 p.s_out = L1 + La;          % exit line starts at the arc end
 p.w_out = w0;
+end
+
+function sl = laneClear(b, mov, bs, C)
+% Rear position at which a vehicle on path b has left the approach lane with
+% its whole body: every corner more than VEH_W/2 + 0.3 m from the centerline
+% of the straight path bs (the through lane). Straight paths: never (end).
+% Used by the follower rule when C.LANE_CLEAR is on (find_leaders, sim_run).
+if strcmp(mov, 'S'), sl = b.s(end); return; end
+L = C.VEH_L; W = C.VEH_W; y0 = bs.y(1); sl = b.s(end);
+for sf = b.s_div:C.DS:b.s(end)
+    sc = sf - L/2;
+    x = interp1(b.s, b.x, sc); y = interp1(b.s, b.y, sc); ps = interp1(b.s, b.psi, sc);
+    u = [cos(ps) sin(ps)]; n = [-sin(ps) cos(ps)];
+    cr = [x y] + [L/2*u + W/2*n; L/2*u - W/2*n; -L/2*u - W/2*n; -L/2*u + W/2*n];
+    if all(abs(cr(:, 2) - y0) > W/2 + 0.3), sl = sf - L; return; end
+end
 end
 
 function [zi, zj, typ] = zoneBetween(Pi, Pj, C)

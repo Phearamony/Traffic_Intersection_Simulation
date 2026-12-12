@@ -12,6 +12,15 @@ C.R_RIGHT  = 8.75;   % [m]   right-turn radius: passes 1.5 m inside the junction
 r = str2double(getenv('ABL_RRIGHT'));
 if isfinite(r) && r > 0, C.R_RIGHT = r; end
 C.R_LEFT   = 4.5;    % [m]   left-turn radius
+% Follower rule (13 Dec 2026, step 25). 0 = a vehicle ahead stops blocking the
+% approach lane when its rear passes s_div (arc start); 1 = only when its whole
+% body has left the lane (s_lane). ABL_LANECLEAR overrides.
+C.LANE_CLEAR = 0;
+v = str2double(getenv('ABL_LANECLEAR')); if isfinite(v), C.LANE_CLEAR = v; end
+% Extra seconds a CAV turner's own gap check adds to PET_MIN (1.5 s), so a gap
+% accepted at the limit cannot measure below the conflict limit. ABL_GAPBUF overrides.
+C.GAP_BUF = 0;
+v = str2double(getenv('ABL_GAPBUF')); if isfinite(v), C.GAP_BUF = v; end
 C.A_LAT    = 3.0;    % [m/s2] lateral acceleration limit on arcs
 C.V_MAX    = 30;     % [m/s]   physical upper bound of the models
 C.V_LIM    = 50/3.6; % [m/s]   speed limit (50 km/h, urban road, as in [5])

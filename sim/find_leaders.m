@@ -23,6 +23,11 @@ v    = [V.v];
 app  = [G.P(pk).app];
 outr = [G.P(pk).out];
 sdiv = [G.P(pk).s_div];
+if isfield(G.C, 'LANE_CLEAR') && G.C.LANE_CLEAR
+    slane = [G.P(pk).s_lane];    % a vehicle ahead blocks until its whole body has left the lane (step 25)
+else
+    slane = sdiv;                % old rule: until its rear passes the arc start
+end
 sout = [G.P(pk).s_out];
 wout = [G.P(pk).w_out];
 w    = s - sout + wout;              % position along the exit road
@@ -34,7 +39,7 @@ for i = 1:n
     if s(i) <= sdiv(i)
         m = find(app == app(i) & s > s(i));
         for j = m
-            shared = min(sdiv(i), sdiv(j));
+            shared = min(sdiv(i), slane(j));
             if s(j) - L <= shared            % its rear is still in my lane
                 g = s(j) - L - s(i);
                 if g < best, best = g; bv = v(j); bj = j; end

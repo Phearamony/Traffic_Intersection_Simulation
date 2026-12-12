@@ -29,6 +29,7 @@ function [ok, why] = turn_gap_ok(i, V, G, sig, mode, margin)
 %   (a straight vehicle behind a stopped or held left-turner is not free).
 
 PET_MIN = 1.5;
+if strcmp(mode, 'cav') && isfield(G.C, 'GAP_BUF'), PET_MIN = PET_MIN + G.C.GAP_BUF; end   % CAV buffer (step 25)
 why = [];
 C = G.C; L = C.VEH_L;
 k = V(i).p;
@@ -51,7 +52,8 @@ sBlock = -inf; t_vac = 0;
 if ~isempty(wt)
     [sBlock, kb] = max([V(wt).s]);
     vto = min(Po.vcurve(Po.kappa > 0));
-    t_vac = travel_time(Po.s_div + L - V(wt(kb)).s, 0, 1.5, vto);
+    sVac = Po.s_div; if isfield(C, 'LANE_CLEAR') && C.LANE_CLEAR, sVac = Po.s_lane; end   % step 25
+    t_vac = travel_time(sVac + L - V(wt(kb)).s, 0, 1.5, vto);
 end
 % shared approach lane of the opposite approach (mode 'cav'): the earliest
 % time each vehicle can leave it (front at s_div), in lane order

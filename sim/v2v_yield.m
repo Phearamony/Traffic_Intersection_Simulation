@@ -28,7 +28,7 @@ C = G.C; ny = 0;
 for k = find([V.mov] == 'R' & [V.isCAV] & ~[V.committed])
     Pk = G.P(V(k).p);
     if V(k).s < Pk.s_stop - R_MIN, continue; end
-    [ok, why] = turn_gap_ok(k, V, G, sig, 'cav', 1.5);
+    [ok, why] = turn_gap_ok(k, V, G, sig, 'cav', 1.5 + G.C.GAP_BUF);
     if ok || isempty(why) || why(2) < 0, continue; end
     j = find([V.id] == why(1), 1);
     if isempty(j) || ~V(j).isCAV || V(j).mov == 'R', continue; end
@@ -53,7 +53,7 @@ for k = find([V.mov] == 'R' & [V.isCAV] & ~[V.committed])
     V2 = V;
     V2(j).msg = struct('vadv', NaN, 'tgt', t + tArr, 'spt', Pj.s_stop, 'go', NaN, 'pull', false, 'hard', true);
     V2(j).msg_rx = t;
-    if turn_gap_ok(k, V2, G, sig, 'cav', 1.5)
+    if turn_gap_ok(k, V2, G, sig, 'cav', 1.5 + G.C.GAP_BUF)
         V = V2; ny = ny + 1;
     end
 end
