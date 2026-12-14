@@ -100,8 +100,12 @@ for r = 1:size(rows, 1)
         if sj < G.P(q).s_stop + 0.05
             st = sig.(G.P(q).app);
             if strcmp(st, 'red'), continue; end
-            if strcmp(st, 'yellow') && (G.P(q).s_stop - sj) >= vj^2 / (2 * 3.0)
-                continue;                                  % will stop
+            if strcmp(st, 'yellow')
+                if isfield(G.C, 'YLATCH') && G.C.YLATCH && isfield(V, 'ydec') && ~isnan(V(j).ydec)
+                    if V(j).ydec == 1, continue; end       % decided to stop (step 28)
+                elseif (G.P(q).s_stop - sj) >= vj^2 / (2 * 3.0)
+                    continue;                              % will stop
+                end
             end
         end
         if sj >= z0q

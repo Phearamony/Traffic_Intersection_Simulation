@@ -37,7 +37,7 @@ cfg = sim_config(cfgName);
 persistent Gc
 Cc = geom_constants();
 if isempty(Gc) || Gc.C.R_RIGHT ~= Cc.R_RIGHT || ~isfield(Gc.C, 'LANE_CLEAR') || ...
-        Gc.C.LANE_CLEAR ~= Cc.LANE_CLEAR || Gc.C.GAP_BUF ~= Cc.GAP_BUF
+        Gc.C.LANE_CLEAR ~= Cc.LANE_CLEAR || Gc.C.GAP_BUF ~= Cc.GAP_BUF || ~isfield(Gc.C, 'YLATCH') || Gc.C.YLATCH ~= Cc.YLATCH
     Gc = geom_build();   % rebuild if a geometry setting changed
 end
 G = Gc; C = G.C; dt = C.DT;
@@ -95,6 +95,17 @@ for KK = 1:KKmax
     for a = 1:numel(apps)
         [st, tg0, tend] = signal_info(t, apps{a}, C);
         sig.(apps{a}) = st; sigT.(apps{a}) = [tg0, tend];
+    end
+    % yellow decision (C.YLATCH, step 28): a vehicle before its stop line
+    % decides once at the start of the yellow and keeps it
+    if C.YLATCH
+        for i = 1:numel(V)
+            Pi_ = G.P(V(i).p); ti = sigT.(V(i).app);
+            if strcmp(sig.(V(i).app), 'yellow') && V(i).s < Pi_.s_stop + 0.05 && ~(V(i).yend == ti(2))
+                V(i).ydec = (Pi_.s_stop - V(i).s) >= V(i).v^2 / (2 * 3.0);
+                V(i).yend = ti(2);
+            end
+        end
     end
 
     % ---- 2. arrivals ----
@@ -207,8 +218,12 @@ for KK = 1:KKmax
         P = G.P(V(i).p);
         if V(i).s < P.s_stop + 0.05            % (a vehicle held exactly at the line counts)
             st = sig.(V(i).app);
-            if strcmp(st, 'red') || (strcmp(st, 'yellow') && ...
-                    (P.s_stop - V(i).s) >= V(i).v^2 / (2 * 3.0))
+            if C.YLATCH && strcmp(st, 'yellow') && ~isnan(V(i).ydec)
+                yStop = V(i).ydec == 1;
+            else
+                yStop = strcmp(st, 'yellow') && (P.s_stop - V(i).s) >= V(i).v^2 / (2 * 3.0);
+            end
+            if strcmp(st, 'red') || yStop
                 sStop(i) = P.s_stop;
             end
         end
@@ -470,7 +485,7 @@ v = struct('id', 0, 'app', 'E', 'mov', 'S', 'p', 1, 's', 0, 'v', 0, 'a', 0, ...
     't_arr', 0, 't_spawn', NaN, 't_stop', NaN, 't_exit', NaN, 'exited', false, 'entered', true, ...
     'fuel', 0, 'dist', 0, 'idle_gap', 0, 'idle_red', 0, 'idle_other', 0, 'jerk2', 0, 'nstep', 0, ...
     'nstops', 0, 'stopped', false, 'committed', false, 'go', false, ...
-    'msg', struct(), 'msg_rx', -inf, 'U', [], 'planS', [], 't_now', 0);
+    'msg', struct(), 'msg_rx', -inf, 'U', [], 'planS', [], 't_now', 0, 'ydec', NaN, 'yend', NaN);
 end
 
 function rows = oppTurnRows(G, p)

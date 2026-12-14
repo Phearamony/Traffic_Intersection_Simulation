@@ -21,6 +21,12 @@ v = str2double(getenv('ABL_LANECLEAR')); if isfinite(v), C.LANE_CLEAR = v; end
 % accepted at the limit cannot measure below the conflict limit. ABL_GAPBUF overrides.
 C.GAP_BUF = 0;
 v = str2double(getenv('ABL_GAPBUF')); if isfinite(v), C.GAP_BUF = v; end
+% Yellow decision (14 Dec 2026, step 28). 0 = each step a vehicle stops at a
+% yellow if it can at 3 m/s2; 1 = it decides once at the start of the yellow
+% (stop if it can at 3 m/s2, else go) and keeps that decision, and the turners'
+% gap check uses the same decision. ABL_YLATCH overrides.
+C.YLATCH = 0;
+v = str2double(getenv('ABL_YLATCH')); if isfinite(v), C.YLATCH = v; end
 C.A_LAT    = 3.0;    % [m/s2] lateral acceleration limit on arcs
 C.V_MAX    = 30;     % [m/s]   physical upper bound of the models
 C.V_LIM    = 50/3.6; % [m/s]   speed limit (50 km/h, urban road, as in [5])

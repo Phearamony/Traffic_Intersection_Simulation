@@ -1,4 +1,4 @@
-% MAIN_RULE_PILOT  Test the two rule fixes of step 25 before any rerun.  (F5, about 4.5 h)
+% MAIN_RULE_PILOT  Test the two rule fixes of step 25 before any rerun.  (F5; about 2.5 h per variant)
 %
 % Fix A (ABL_LANECLEAR = 1): a vehicle ahead keeps blocking the approach lane
 %   until its whole body has left the lane (s_lane: rear 6.0 m into a right
@@ -8,19 +8,25 @@
 %   PET_MIN + 0.1 s, so a gap accepted at the limit cannot measure just under
 %   the 1.5 s conflict limit (the C4 PET 1.4998 s run).
 %
+% Fix C (ABL_YLATCH = 1, step 28): at the start of the yellow each vehicle
+%   decides once to stop or go (stop if it can at 3 m/s2) and keeps it; the
+%   turners' gap check uses the same decision (the seed 113 conflict).
+%
 % Variants run here, on seeds 101-120 at 0.20 and 0.30 veh/s, for C1, C3,
 % V2V_MPC, C4 and C4_HOLD, plus C4_HOLD on seed 151 at 0.20 (the overlap):
 %   'laneclear'          fix A only
 %   'laneclear_gapbuf'   fix A and fix B
+%   'abc'                fix A, B and C
 % The current rule is not rerun: it is taken from output/9_seeds100/runs.csv
 % (model 1), which the current code reproduces exactly (step 24).
 %
-% Output: output/11_rule_pilot/runs.csv, summary.txt. Resumes if stopped.
+% Output: output/11_rule_pilot/runs.csv, summary.txt. Resumes if stopped, so
+% runs already done (A, A+B) are skipped and only the new variant runs.
 clear; close all;
 SEEDS   = 101:120;
 POINTS  = [0.20, 0.30];
 CONFIGS = {'C1', 'C3', 'V2V_MPC', 'C4', 'C4_HOLD'};
-VARIANTS = {'laneclear', '1', '0'; 'laneclear_gapbuf', '1', '0.1'};   % name, ABL_LANECLEAR, ABL_GAPBUF
+VARIANTS = {'laneclear', '1', '0', '0'; 'laneclear_gapbuf', '1', '0.1', '0'; 'abc', '1', '0.1', '1'};   % name, ABL_LANECLEAR, ABL_GAPBUF, ABL_YLATCH
 EXTRA   = {'C4_HOLD', 0.20, 151};                                    % the overlap case
 
 root = fileparts(fileparts(mfilename('fullpath')));
@@ -55,7 +61,7 @@ for j = 1:size(jobs, 1)
     setenv('ABL_OUTDIR', od); setenv('ABL_CSV', rf); setenv('ABL_STUDY', VARIANTS{v, 1});
     setenv('ABL_SCHED', 'const'); setenv('ABL_DEMAND', num2str(p)); setenv('ABL_POINT', sprintf('%.2f', p));
     setenv('ABL_SEED', num2str(s));
-    setenv('ABL_LANECLEAR', VARIANTS{v, 2}); setenv('ABL_GAPBUF', VARIANTS{v, 3});
+    setenv('ABL_LANECLEAR', VARIANTS{v, 2}); setenv('ABL_GAPBUF', VARIANTS{v, 3}); setenv('ABL_YLATCH', VARIANTS{v, 4});
     S = abl_settings(); S.estfile = ef;
     try
         sim_main(cfg, S);
