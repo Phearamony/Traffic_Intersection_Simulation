@@ -139,6 +139,8 @@ if fid > 0, fclose(fid); end
 info = struct('seeds', seeds, 'n_test', n_test, 'kkmax', kkmax, 'n_train', sum(tr), ...
               'n_testsamples', sum(isTest), 'created', datestr(now), 'm', fit.m, 'n_opt', fit.n_opt, ...
               'fit_seed', fit.seed, 'theta', theta);
+Cr = geom_constants();   % safety rules the training data was made with (step 29)
+info.rules = struct('lane_clear', Cr.LANE_CLEAR, 'gap_buffer', Cr.GAP_BUF, 'yellow_decision', Cr.YLATCH);
 save(fit.outfile, 'theta', 'gpr', 'pigpr', 'info', '-v7');
 fprintf('[train_estimators] saved %s\n', fit.outfile);
 info.metrics = met;

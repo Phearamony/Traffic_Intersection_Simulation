@@ -1,32 +1,33 @@
-% MAIN_RULE_PILOT  Test the two rule fixes of step 25 before any rerun.  (F5; about 2.5 h per variant)
+% MAIN_RULE_PILOT  Test the three safety rules before the full rerun.  (F5; about 2.5 h per variant)
 %
-% Fix A (ABL_LANECLEAR = 1): a vehicle ahead keeps blocking the approach lane
-%   until its whole body has left the lane (s_lane: rear 6.0 m into a right
-%   turn, 4.0 m into a left turn), not as soon as its rear passes the arc
-%   start. Found from the C4_HOLD overlap (0.20 veh/s, seed 151).
-% Fix B (ABL_GAPBUF = 0.1): a CAV turner's own gap check asks for
+% Lane-clear rule (ABL_LANECLEAR = 1): a vehicle ahead keeps blocking the
+%   approach lane until its whole body has left the lane (s_lane: rear 6.0 m
+%   into a right turn, 4.0 m into a left turn), not as soon as its rear passes
+%   the arc start. Found from the C4_HOLD overlap (0.20 veh/s, seed 151).
+% Gap buffer (ABL_GAPBUF = 0.1): a CAV turner's own gap check asks for
 %   PET_MIN + 0.1 s, so a gap accepted at the limit cannot measure just under
 %   the 1.5 s conflict limit (the C4 PET 1.4998 s run).
-%
-% Fix C (ABL_YLATCH = 1, step 28): at the start of the yellow each vehicle
-%   decides once to stop or go (stop if it can at 3 m/s2) and keeps it; the
-%   turners' gap check uses the same decision (the seed 113 conflict).
+% Yellow decision (ABL_YLATCH = 1, step 28): at the start of the yellow each
+%   vehicle decides once to stop or go (stop if it can at 3 m/s2) and keeps
+%   it; the turners' gap check uses the same decision (the seed 113 conflict).
+% All three are the default since 14 Dec 2026. This pilot sets each switch
+% explicitly, so it gives the same numbers before and after that change.
 %
 % Variants run here, on seeds 101-120 at 0.20 and 0.30 veh/s, for C1, C3,
 % V2V_MPC, C4 and C4_HOLD, plus C4_HOLD on seed 151 at 0.20 (the overlap):
-%   'laneclear'          fix A only
-%   'laneclear_gapbuf'   fix A and fix B
-%   'abc'                fix A, B and C
-% The current rule is not rerun: it is taken from output/9_seeds100/runs.csv
-% (model 1), which the current code reproduces exactly (step 24).
+%   'lane_clear'              lane-clear rule only
+%   'lane_clear_gap_buffer'   lane-clear rule and gap buffer
+%   'all_three_rules'         lane-clear rule, gap buffer and yellow decision
+% The old rules ('old_rules' rows) are not rerun: they were copied from the
+% 100-seed study (model 1, before the rule change) into this folder's runs.csv.
 %
-% Output: output/11_rule_pilot/runs.csv, summary.txt. Resumes if stopped, so
-% runs already done (A, A+B) are skipped and only the new variant runs.
+% Output: output/11_rule_pilot/runs.csv, summary.txt. Resumes if stopped;
+% with every run saved, F5 only rewrites the summary.
 clear; close all;
 SEEDS   = 101:120;
 POINTS  = [0.20, 0.30];
 CONFIGS = {'C1', 'C3', 'V2V_MPC', 'C4', 'C4_HOLD'};
-VARIANTS = {'laneclear', '1', '0', '0'; 'laneclear_gapbuf', '1', '0.1', '0'; 'abc', '1', '0.1', '1'};   % name, ABL_LANECLEAR, ABL_GAPBUF, ABL_YLATCH
+VARIANTS = {'lane_clear', '1', '0', '0'; 'lane_clear_gap_buffer', '1', '0.1', '0'; 'all_three_rules', '1', '0.1', '1'};   % name, ABL_LANECLEAR, ABL_GAPBUF, ABL_YLATCH
 EXTRA   = {'C4_HOLD', 0.20, 151};                                    % the overlap case
 
 root = fileparts(fileparts(mfilename('fullpath')));
@@ -73,13 +74,10 @@ for j = 1:size(jobs, 1)
 end
 abl_env_reset();
 
-% ---------- summary (current rule from the 100-seed study, model 1) ----------
+% ---------- summary ----------
 T = readtable(rf, 'TextType', 'string', 'Delimiter', ',');
-B = readtable(fullfile(out, '9_seeds100', 'runs.csv'), 'TextType', 'string', 'Delimiter', ',');
-B = B(B.study == "model1", :); B.study(:) = "current";
-A = [B(:, {'study', 'point', 'seed', 'label', 'delay_all_s', 'n_conflict', 'n_overlap', 'pet_min_s', 'min_body_gap_m'}); ...
-     T(:, {'study', 'point', 'seed', 'label', 'delay_all_s', 'n_conflict', 'n_overlap', 'pet_min_s', 'min_body_gap_m'})];
-vars = ["current", string(VARIANTS(:, 1))'];
+A = T(:, {'study', 'point', 'seed', 'label', 'delay_all_s', 'n_conflict', 'n_overlap', 'pet_min_s', 'min_body_gap_m'});
+vars = ["old_rules", string(VARIANTS(:, 1))'];
 fid = fopen(fullfile(od, 'summary.txt'), 'w');
 out_ = @(varargin) both(fid, varargin{:});
 out_('===== Rule pilot, seeds %d-%d (%s) =====\n', SEEDS(1), SEEDS(end), datestr(now));
@@ -87,13 +85,13 @@ for p = POINTS
     out_('\n--- %.2f veh/s ---\n', p);
     for c = 1:numel(CONFIGS)
         lab = string(config_map(CONFIGS{c}));
-        d0 = per_seed(A, "current", p, lab, SEEDS);
+        d0 = per_seed(A, "old_rules", p, lab, SEEDS);
         out_('  %-8s', CONFIGS{c});
         for v = vars
             d = per_seed(A, v, p, lab, SEEDS);
             m = abs(A.point - p) < 1e-9 & A.label == lab & A.study == v & ismember(A.seed, SEEDS);
             x = d - d0; x = x(~isnan(x));
-            out_(' | %s %.1f s (vs current %+.2f, %d seeds changed), overlaps %d, conflicts %d, PET<1.6 s in %d runs', ...
+            out_(' | %s %.1f s (vs old rules %+.2f, %d seeds changed), overlaps %d, conflicts %d, PET<1.6 s in %d runs', ...
                 v, mean(d, 'omitnan'), mean(x), sum(abs(x) > 0.01), sum(A.n_overlap(m)), sum(A.n_conflict(m)), sum(A.pet_min_s(m) < 1.6));
         end
         out_('\n');

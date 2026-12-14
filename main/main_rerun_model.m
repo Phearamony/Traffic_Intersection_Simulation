@@ -1,4 +1,5 @@
 % MAIN_RERUN_MODEL  Rerun everything that uses the estimator with the new model.  (F5)
+% SUPERSEDED (14 Dec 2026): use main_rerun_rules.m, which reruns everything with the safety rules.
 %
 % The 30-seed main study and the stress tests (main_all, 7 to 8 Dec) used the
 % old estimator (GP 400 / 1000). The estimator is now GP 1000 / 3000

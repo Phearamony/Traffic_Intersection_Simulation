@@ -12,20 +12,23 @@ C.R_RIGHT  = 8.75;   % [m]   right-turn radius: passes 1.5 m inside the junction
 r = str2double(getenv('ABL_RRIGHT'));
 if isfinite(r) && r > 0, C.R_RIGHT = r; end
 C.R_LEFT   = 4.5;    % [m]   left-turn radius
-% Follower rule (13 Dec 2026, step 25). 0 = a vehicle ahead stops blocking the
-% approach lane when its rear passes s_div (arc start); 1 = only when its whole
-% body has left the lane (s_lane). ABL_LANECLEAR overrides.
-C.LANE_CLEAR = 0;
+% Three safety rules, on by default since 14 Dec 2026 (steps 25 to 29).
+% Set an ABL_ variable to 0 to reproduce results from before that date.
+%   Lane-clear rule (ABL_LANECLEAR): a vehicle ahead keeps blocking the
+%     approach lane until its whole body has left it (s_lane), not as soon as
+%     its rear passes the arc start (s_div). 0 = old rule.
+C.LANE_CLEAR = 1;
 v = str2double(getenv('ABL_LANECLEAR')); if isfinite(v), C.LANE_CLEAR = v; end
-% Extra seconds a CAV turner's own gap check adds to PET_MIN (1.5 s), so a gap
-% accepted at the limit cannot measure below the conflict limit. ABL_GAPBUF overrides.
-C.GAP_BUF = 0;
+%   Gap buffer (ABL_GAPBUF): extra seconds a CAV turner's own gap check adds
+%     to PET_MIN (1.5 s), so an accepted gap cannot measure below the conflict
+%     limit. 0 = old rule.
+C.GAP_BUF = 0.1;
 v = str2double(getenv('ABL_GAPBUF')); if isfinite(v), C.GAP_BUF = v; end
-% Yellow decision (14 Dec 2026, step 28). 0 = each step a vehicle stops at a
-% yellow if it can at 3 m/s2; 1 = it decides once at the start of the yellow
-% (stop if it can at 3 m/s2, else go) and keeps that decision, and the turners'
-% gap check uses the same decision. ABL_YLATCH overrides.
-C.YLATCH = 0;
+%   Yellow decision (ABL_YLATCH): at the start of the yellow each vehicle
+%     decides once (stop if it can at 3 m/s2, else go) and keeps it; the
+%     turners' gap check uses the same decision. 0 = old rule (re-decided
+%     every step).
+C.YLATCH = 1;
 v = str2double(getenv('ABL_YLATCH')); if isfinite(v), C.YLATCH = v; end
 C.A_LAT    = 3.0;    % [m/s2] lateral acceleration limit on arcs
 C.V_MAX    = 30;     % [m/s]   physical upper bound of the models
