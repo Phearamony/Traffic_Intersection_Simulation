@@ -30,6 +30,12 @@ v = str2double(getenv('ABL_GAPBUF')); if isfinite(v), C.GAP_BUF = v; end
 %     every step).
 C.YLATCH = 1;
 v = str2double(getenv('ABL_YLATCH')); if isfinite(v), C.YLATCH = v; end
+%   Commit point (ABL_COMMITPT, step 33, on trial): a turner rolling toward its
+%     waiting point on a "go" commits once it can no longer stop there at
+%     3 m/s2, so a later "blocked" cannot stop it at the line. 0 = old rule
+%     (re-decided every step until the waiting point).
+C.COMMITPT = 0;
+v = str2double(getenv('ABL_COMMITPT')); if isfinite(v), C.COMMITPT = v; end
 C.A_LAT    = 3.0;    % [m/s2] lateral acceleration limit on arcs
 C.V_MAX    = 30;     % [m/s]   physical upper bound of the models
 C.V_LIM    = 50/3.6; % [m/s]   speed limit (50 km/h, urban road, as in [5])

@@ -37,7 +37,7 @@ cfg = sim_config(cfgName);
 persistent Gc
 Cc = geom_constants();
 if isempty(Gc) || Gc.C.R_RIGHT ~= Cc.R_RIGHT || ~isfield(Gc.C, 'LANE_CLEAR') || ...
-        Gc.C.LANE_CLEAR ~= Cc.LANE_CLEAR || Gc.C.GAP_BUF ~= Cc.GAP_BUF || ~isfield(Gc.C, 'YLATCH') || Gc.C.YLATCH ~= Cc.YLATCH
+        Gc.C.LANE_CLEAR ~= Cc.LANE_CLEAR || Gc.C.GAP_BUF ~= Cc.GAP_BUF || ~isfield(Gc.C, 'YLATCH') || Gc.C.YLATCH ~= Cc.YLATCH || ~isfield(Gc.C, 'COMMITPT') || Gc.C.COMMITPT ~= Cc.COMMITPT
     Gc = geom_build();   % rebuild if a geometry setting changed
 end
 G = Gc; C = G.C; dt = C.DT;
@@ -295,6 +295,11 @@ for KK = 1:KKmax
             end
             V(i).go = ok;
             if ok && V(i).s >= P.s_wait - 0.3, V(i).committed = true; end
+            % commit point (C.COMMITPT, step 33): on a "go", once it can no
+            % longer stop at its waiting point at 3 m/s2, it does not turn back
+            if C.COMMITPT && ok && ~V(i).committed && (P.s_wait - V(i).s) < V(i).v^2 / (2 * 3.0)
+                V(i).committed = true;
+            end
             if ~V(i).committed && V(i).s > P.s_wait + 0.05
                 V(i).committed = true;             % could not stop in time
             end
