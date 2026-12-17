@@ -28,8 +28,11 @@ ef = out_folder('training', 'estimators.mat');
 abl_env_reset();
 C = geom_constants();
 if ~(C.LANE_CLEAR == 1 && C.GAP_BUF > 0 && C.YLATCH == 1)
-    error('main_commit_pilot: the three safety rules are not all on.');
+    error('main_commit_pilot: the first three safety rules are not all on.');
 end
+% Note: done on 17 Dec (step 34). The comparison rows were copied before the
+% commit point became the default; the CSV keeps them, so F5 only rewrites
+% the summary.
 
 % comparison rows from the final 100-seed study (once)
 labs = cellfun(@config_map, CONFIGS, 'UniformOutput', false);

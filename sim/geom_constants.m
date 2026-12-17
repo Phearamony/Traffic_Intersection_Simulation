@@ -12,8 +12,9 @@ C.R_RIGHT  = 8.75;   % [m]   right-turn radius: passes 1.5 m inside the junction
 r = str2double(getenv('ABL_RRIGHT'));
 if isfinite(r) && r > 0, C.R_RIGHT = r; end
 C.R_LEFT   = 4.5;    % [m]   left-turn radius
-% Three safety rules, on by default since 14 Dec 2026 (steps 25 to 29).
-% Set an ABL_ variable to 0 to reproduce results from before that date.
+% Safety rules: the first three on by default since 14 Dec 2026 (steps 25 to
+% 30), the commit point since 17 Dec 2026 (steps 32 to 34). Set an ABL_
+% variable to 0 to reproduce results from before those dates.
 %   Lane-clear rule (ABL_LANECLEAR): a vehicle ahead keeps blocking the
 %     approach lane until its whole body has left it (s_lane), not as soon as
 %     its rear passes the arc start (s_div). 0 = old rule.
@@ -30,11 +31,11 @@ v = str2double(getenv('ABL_GAPBUF')); if isfinite(v), C.GAP_BUF = v; end
 %     every step).
 C.YLATCH = 1;
 v = str2double(getenv('ABL_YLATCH')); if isfinite(v), C.YLATCH = v; end
-%   Commit point (ABL_COMMITPT, step 33, on trial): a turner rolling toward its
-%     waiting point on a "go" commits once it can no longer stop there at
-%     3 m/s2, so a later "blocked" cannot stop it at the line. 0 = old rule
-%     (re-decided every step until the waiting point).
-C.COMMITPT = 0;
+%   Commit point (ABL_COMMITPT, steps 32 to 34, default since 17 Dec 2026): a
+%     turner rolling toward its waiting point on a "go" commits once it can no
+%     longer stop there at 3 m/s2, so a later "blocked" cannot stop it at the
+%     line. 0 = old rule (re-decided every step until the waiting point).
+C.COMMITPT = 1;
 v = str2double(getenv('ABL_COMMITPT')); if isfinite(v), C.COMMITPT = v; end
 C.A_LAT    = 3.0;    % [m/s2] lateral acceleration limit on arcs
 C.V_MAX    = 30;     % [m/s]   physical upper bound of the models

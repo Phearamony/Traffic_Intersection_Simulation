@@ -11,10 +11,11 @@
 %      (PET 1.336 s) that appeared in the rule pilot for C3, V2V_MPC, C4 and
 %      C4_HOLD, with and without the gap buffer.
 %   4. Same run with the old rules (no conflict), for comparison.
-%   5. C4_CONFIRM, 0.30 veh/s, seed 122, all three safety rules (the current
-%      default): the one conflict (PET 1.19 s) in the final 100-seed study.
-% Rules column: 'old' = before 14 Dec (no lane-clear rule, gap buffer or
-% yellow decision), 'lane' = lane-clear rule only, 'all' = the current default.
+%   5. C4_CONFIRM, 0.30 veh/s, seed 122, first three safety rules: the one
+%      conflict (PET 1.19 s) in the 100-seed study of 15 Dec.
+% Rules column: 'old' = before 14 Dec (no lane-clear rule, gap buffer, yellow
+% decision or commit point), 'lane' = lane-clear rule only, 'three' = the
+% first three rules (14 to 17 Dec), 'all' = the current default (all four).
 % Runs are deterministic, so the replay is the same run.
 clear; close all;
 RUN = 5;   % which cases to replay; 1:5 for all
@@ -24,7 +25,7 @@ CASES = {
     'c4_demand010_s202',      'C4',         0.10,   202,  2400,  360,      'old'
     'v2v_lane_020_s113',      'V2V_MPC',    0.20,   113,  1600,  360,      'lane'
     'v2v_cur_020_s113',       'V2V_MPC',    0.20,   113,  1600,  360,      'old'
-    'confirm_030_s122',       'C4_CONFIRM', 0.30,   122,  1600,  360,      'all'
+    'confirm_030_s122',       'C4_CONFIRM', 0.30,   122,  1600,  360,      'three'
 };
 
 root = fileparts(fileparts(mfilename('fullpath')));
@@ -39,9 +40,10 @@ for k = RUN
     setenv('ABL_LIVE', '0'); setenv('ABL_PLOT', '1'); setenv('ABL_SAVELOG', '1'); setenv('ABL_NOLOG', '1');
     setenv('ABL_OUTDIR', od);
     switch lc
-        case 'old',  setenv('ABL_LANECLEAR', '0'); setenv('ABL_GAPBUF', '0'); setenv('ABL_YLATCH', '0');
-        case 'lane', setenv('ABL_LANECLEAR', '1'); setenv('ABL_GAPBUF', '0'); setenv('ABL_YLATCH', '0');
-        % 'all': nothing set, the defaults hold all three rules
+        case 'old',   setenv('ABL_LANECLEAR', '0'); setenv('ABL_GAPBUF', '0'); setenv('ABL_YLATCH', '0'); setenv('ABL_COMMITPT', '0');
+        case 'lane',  setenv('ABL_LANECLEAR', '1'); setenv('ABL_GAPBUF', '0'); setenv('ABL_YLATCH', '0'); setenv('ABL_COMMITPT', '0');
+        case 'three', setenv('ABL_COMMITPT', '0');
+        % 'all': nothing set, the defaults hold all four rules
     end
     S = abl_settings();
     [R, M] = sim_main(cfg, S);

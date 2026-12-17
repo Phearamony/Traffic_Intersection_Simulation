@@ -62,7 +62,7 @@ for j = 1:size(jobs, 1)
     setenv('ABL_OUTDIR', od); setenv('ABL_CSV', rf); setenv('ABL_STUDY', VARIANTS{v, 1});
     setenv('ABL_SCHED', 'const'); setenv('ABL_DEMAND', num2str(p)); setenv('ABL_POINT', sprintf('%.2f', p));
     setenv('ABL_SEED', num2str(s));
-    setenv('ABL_LANECLEAR', VARIANTS{v, 2}); setenv('ABL_GAPBUF', VARIANTS{v, 3}); setenv('ABL_YLATCH', VARIANTS{v, 4});
+    setenv('ABL_LANECLEAR', VARIANTS{v, 2}); setenv('ABL_GAPBUF', VARIANTS{v, 3}); setenv('ABL_YLATCH', VARIANTS{v, 4}); setenv('ABL_COMMITPT', '0');
     S = abl_settings(); S.estfile = ef;
     try
         sim_main(cfg, S);

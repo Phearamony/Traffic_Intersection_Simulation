@@ -1,14 +1,16 @@
-% MAIN_RERUN_RULES  Rerun every result with the three safety rules.  (F5; about 3 days)
+% MAIN_RERUN_RULES  Rerun every result with the four safety rules.  (F5; about 2.5 days)
 %
-% Since 14 Dec 2026 the simulator uses three safety rules by default (steps 25
-% to 29 of the research log; sim/geom_constants.m):
+% The simulator uses four safety rules by default (research log steps 25 to
+% 34; sim/geom_constants.m):
 %   lane-clear rule   a vehicle ahead blocks the lane until its body has left it
 %   gap buffer        a CAV turner asks for 1.6 s, the conflict limit stays 1.5 s
 %   yellow decision   each vehicle decides stop or go once at the yellow
+%   commit point      a turner rolling on a "go" commits once it cannot stop
+%                     at its waiting point any more (added 17 Dec 2026)
 % They change the traffic for every method, so every result is redone.
 %
 % What it does, in order. Each part resumes if stopped: press F5 again.
-%   0. Moves the old results to output/archive_before_safety_rules_<date>/
+%   0. Moves the old results to output/archive_before_commit_point_<date>/
 %      (once; nothing is deleted): 2_main_study, 3_figures, 4_scenarios,
 %      5_stress_tests, 9_seeds100, and a copy of 1_training and the two
 %      stability models.
@@ -31,16 +33,16 @@ DO_SWEEPS   = true;
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(fullfile(root, 'sim')); addpath(fullfile(root, 'function'));
 C = geom_constants();
-if ~(C.LANE_CLEAR == 1 && C.GAP_BUF > 0 && C.YLATCH == 1)
-    error('main_rerun_rules: the safety rules are not all on (check ABL_LANECLEAR, ABL_GAPBUF, ABL_YLATCH, or clear them with abl_env_reset).');
+if ~(C.LANE_CLEAR == 1 && C.GAP_BUF > 0 && C.YLATCH == 1 && C.COMMITPT == 1)
+    error('main_rerun_rules: the safety rules are not all on (check ABL_LANECLEAR, ABL_GAPBUF, ABL_YLATCH, ABL_COMMITPT, or clear them with abl_env_reset).');
 end
 out = fileparts(out_folder('study'));
 diary(fullfile(out, 'main_rerun_rules_log.txt')); diary on;
 t0 = tic;
 
 % ---------- 0. archive (once) ----------
-if isempty(dir(fullfile(out, 'archive_before_safety_rules_*')))
-    a = fullfile(out, ['archive_before_safety_rules_' datestr(now, 'yyyymmdd_HHMM')]); mkdir(a);
+if isempty(dir(fullfile(out, 'archive_before_commit_point_*')))
+    a = fullfile(out, ['archive_before_commit_point_' datestr(now, 'yyyymmdd_HHMM')]); mkdir(a);
     for f = {'2_main_study', '3_figures', '4_scenarios', '5_stress_tests', '9_seeds100'}
         if exist(fullfile(out, f{1}), 'dir'), movefile(fullfile(out, f{1}), fullfile(a, f{1})); end
     end
@@ -58,7 +60,7 @@ end
 if DO_TRAIN
     ef = out_folder('training', 'estimators.mat');
     E = load(ef);
-    if ~isfield(E.info, 'rules') || E.info.rules.lane_clear ~= 1 || E.info.rules.yellow_decision ~= 1
+    if ~isfield(E.info, 'rules') || ~isfield(E.info.rules, 'commit_point') || E.info.rules.commit_point ~= 1
         fprintf('[rerun_rules] training the estimator on new runs ...\n');
         train_estimators(1:20, 4, 720);
         E = load(ef);
@@ -67,7 +69,7 @@ if DO_TRAIN
     for k = 2:3
         f = fullfile(st, sprintf('est_m1000_s%d.mat', k));
         redo = ~exist(f, 'file');
-        if ~redo, S2 = load(f); redo = ~isfield(S2.info, 'rules') || S2.info.rules.yellow_decision ~= 1; end
+        if ~redo, S2 = load(f); redo = ~isfield(S2.info, 'rules') || ~isfield(S2.info.rules, 'commit_point') || S2.info.rules.commit_point ~= 1; end
         if redo
             fprintf('[rerun_rules] refitting stability model %d ...\n', k);
             train_estimators(1:20, 4, 720, struct('reuse', true, 'quiet', true, 'theta', E.theta, ...
