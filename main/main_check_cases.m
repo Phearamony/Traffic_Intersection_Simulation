@@ -10,16 +10,21 @@
 %   3. V2V_MPC, 0.20 veh/s, seed 113, lane-clear rule on: the one conflict
 %      (PET 1.336 s) that appeared in the rule pilot for C3, V2V_MPC, C4 and
 %      C4_HOLD, with and without the gap buffer.
-%   4. Same run with the current rule (no conflict), for comparison.
+%   4. Same run with the old rules (no conflict), for comparison.
+%   5. C4_CONFIRM, 0.30 veh/s, seed 122, all three safety rules (the current
+%      default): the one conflict (PET 1.19 s) in the final 100-seed study.
+% Rules column: 'old' = before 14 Dec (no lane-clear rule, gap buffer or
+% yellow decision), 'lane' = lane-clear rule only, 'all' = the current default.
 % Runs are deterministic, so the replay is the same run.
 clear; close all;
-RUN = [3 4];   % which cases to replay; 1:4 for all
+RUN = 5;   % which cases to replay; 1:5 for all
 CASES = {
-    % name                 config       demand  seed  kkmax  tarr_end  ABL_LANECLEAR
-    'hold_020_s151',       'C4_HOLD',   0.20,   151,  1600,  360,      '0'
-    'c4_demand010_s202',   'C4',        0.10,   202,  2400,  360,      '0'
-    'v2v_lane_020_s113',   'V2V_MPC',   0.20,   113,  1600,  360,      '1'
-    'v2v_cur_020_s113',    'V2V_MPC',   0.20,   113,  1600,  360,      '0'
+    % name                    config        demand  seed  kkmax  tarr_end  rules
+    'hold_020_s151',          'C4_HOLD',    0.20,   151,  1600,  360,      'old'
+    'c4_demand010_s202',      'C4',         0.10,   202,  2400,  360,      'old'
+    'v2v_lane_020_s113',      'V2V_MPC',    0.20,   113,  1600,  360,      'lane'
+    'v2v_cur_020_s113',       'V2V_MPC',    0.20,   113,  1600,  360,      'old'
+    'confirm_030_s122',       'C4_CONFIRM', 0.30,   122,  1600,  360,      'all'
 };
 
 root = fileparts(fileparts(mfilename('fullpath')));
@@ -32,7 +37,12 @@ for k = RUN
     setenv('ABL_SEED', num2str(s)); setenv('ABL_KKMAX', num2str(kk));
     setenv('ABL_SCHED', 'const'); setenv('ABL_DEMAND', num2str(p)); setenv('ABL_TARR_END', num2str(ta));
     setenv('ABL_LIVE', '0'); setenv('ABL_PLOT', '1'); setenv('ABL_SAVELOG', '1'); setenv('ABL_NOLOG', '1');
-    setenv('ABL_OUTDIR', od); setenv('ABL_LANECLEAR', lc);
+    setenv('ABL_OUTDIR', od);
+    switch lc
+        case 'old',  setenv('ABL_LANECLEAR', '0'); setenv('ABL_GAPBUF', '0'); setenv('ABL_YLATCH', '0');
+        case 'lane', setenv('ABL_LANECLEAR', '1'); setenv('ABL_GAPBUF', '0'); setenv('ABL_YLATCH', '0');
+        % 'all': nothing set, the defaults hold all three rules
+    end
     S = abl_settings();
     [R, M] = sim_main(cfg, S);
     O = body_overlap(R, R.G);
