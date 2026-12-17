@@ -1,0 +1,25 @@
+===== Commit point pilot, seeds 101-120 (17-Dec-2026 14:38:46) =====
+
+--- 0.20 veh/s ---
+  C1         | three_rules 60.1 s, conflicts 9, overlaps 0, smallest PET 1.24 s | four_rules 60.1 s, conflicts 8, overlaps 0, smallest PET 1.35 s | change +0.01 s (2 seeds changed)
+  C3         | three_rules 57.7 s, conflicts 0, overlaps 0, smallest PET 1.97 s | four_rules 57.8 s, conflicts 0, overlaps 0, smallest PET 1.97 s | change +0.08 s (1 seeds changed)
+  V2V_MPC    | three_rules 49.3 s, conflicts 0, overlaps 0, smallest PET 2.08 s | four_rules 49.3 s, conflicts 0, overlaps 0, smallest PET 2.08 s | change -0.00 s (0 seeds changed)
+  C4         | three_rules 48.2 s, conflicts 0, overlaps 0, smallest PET 1.69 s | four_rules 49.2 s, conflicts 0, overlaps 0, smallest PET 1.69 s | change +0.99 s (8 seeds changed)
+  C4_HOLD    | three_rules 49.8 s, conflicts 0, overlaps 0, smallest PET 1.69 s | four_rules 50.4 s, conflicts 0, overlaps 0, smallest PET 1.69 s | change +0.58 s (8 seeds changed)
+  C4_CONFIRM | three_rules 48.5 s, conflicts 0, overlaps 0, smallest PET 1.69 s | four_rules 49.5 s, conflicts 0, overlaps 0, smallest PET 1.67 s | change +1.00 s (9 seeds changed)
+  C4 minus V2V_MPC, three_rules  -1.1 s (95% CI -3.0 to +0.8)
+  C4 minus V2V_MPC, four_rules   -0.1 s (95% CI -1.6 to +1.4)
+
+--- 0.30 veh/s ---
+  C1         | three_rules 119.9 s, conflicts 13, overlaps 0, smallest PET 1.12 s | four_rules 119.9 s, conflicts 14, overlaps 0, smallest PET 0.80 s | change -0.00 s (1 seeds changed)
+  C3         | three_rules 107.6 s, conflicts 0, overlaps 0, smallest PET 1.88 s | four_rules 107.5 s, conflicts 0, overlaps 0, smallest PET 1.88 s | change -0.07 s (2 seeds changed)
+  V2V_MPC    | three_rules 102.1 s, conflicts 0, overlaps 0, smallest PET 2.16 s | four_rules 102.1 s, conflicts 0, overlaps 0, smallest PET 2.16 s | change -0.00 s (0 seeds changed)
+  C4         | three_rules 96.8 s, conflicts 0, overlaps 0, smallest PET 1.72 s | four_rules 96.7 s, conflicts 0, overlaps 0, smallest PET 1.72 s | change -0.10 s (7 seeds changed)
+  C4_HOLD    | three_rules 99.3 s, conflicts 0, overlaps 0, smallest PET 1.72 s | four_rules 99.3 s, conflicts 0, overlaps 0, smallest PET 1.72 s | change +0.04 s (8 seeds changed)
+  C4_CONFIRM | three_rules 98.4 s, conflicts 0, overlaps 0, smallest PET 1.72 s | four_rules 99.0 s, conflicts 0, overlaps 0, smallest PET 1.72 s | change +0.59 s (9 seeds changed)
+  C4 minus V2V_MPC, three_rules  -5.3 s (95% CI -7.9 to -2.7)
+  C4 minus V2V_MPC, four_rules   -5.4 s (95% CI -8.5 to -2.3)
+
+Conflict case (C4_CONFIRM, 0.30 veh/s, seed 122):
+  three_rules  conflicts 1, smallest PET 1.19 s, delay 107.3 s
+  four_rules   conflicts 0, smallest PET 2.30 s, delay 106.8 s
